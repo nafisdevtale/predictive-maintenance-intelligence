@@ -121,3 +121,118 @@ def test_fastapi_root_entrypoint_compatibility():
     assert res.status_code == 200
     assert res.json()["status"] == "healthy"
 
+
+def test_predict_endpoint_unphysical_temperatures_rejected():
+    """Verifies that Process temperature < Air temperature returns 422 Unprocessable Entity."""
+    payload = {
+        "Type": "L",
+        "Air temperature [K]": 315.0,
+        "Process temperature [K]": 300.0,  # Unphysical: colder than ambient air
+        "Rotational speed [rpm]": 1500,
+        "Torque [Nm]": 40.0,
+        "Tool wear [min]": 30,
+    }
+    response = client.post("/api/predict", json=payload)
+    assert response.status_code == 422
+
+
+def test_predict_endpoint_non_finite_rejected():
+    """Verifies that non-finite numbers (NaN/Inf) or invalid values are rejected by Pydantic."""
+    # Test with string literal "NaN"
+    payload = {
+        "Type": "L",
+        "Air temperature [K]": "NaN",
+        "Process temperature [K]": 310.0,
+        "Rotational speed [rpm]": 1500,
+        "Torque [Nm]": 40.0,
+        "Tool wear [min]": 30,
+    }
+    response = client.post("/api/predict", json=payload)
+    assert response.status_code == 422
+
+
+def test_overview_endpoint_warning_threshold_policy():
+    """Verifies overview contains explicit warning threshold ratio and status policy."""
+    response = client.get("/api/overview")
+    assert response.status_code == 200
+    data = response.json()
+    model = data["selected_model"]
+    assert "warning_threshold" in model
+    assert "warning_threshold_ratio" in model
+    assert model["warning_threshold_ratio"] == 0.70
+    assert "status_policy" in model
+
+
+def test_simulator_step_schema_validation():
+    """Verifies that malformed or incomplete simulator states are rejected with 422."""
+    # 1. Missing fields
+    res = client.post("/api/simulator/step", json={"state": {"tick": 1}})
+    assert res.status_code == 422
+
+    # 2. Non-finite / invalid string values
+    init_res = client.post("/api/simulator/initialize", json={"scenario": "normal", "machine_type": "L"})
+    valid_state = init_res.json()["state"]
+
+    bad_state = valid_state.copy()
+    bad_state["air_temp"] = "NaN"
+    res = client.post("/api/simulator/step", json={"state": bad_state})
+    assert res.status_code == 422
+
+    # 3. Unphysical temperature state
+    bad_temp_state = valid_state.copy()
+    bad_temp_state["air_temp"] = 320.0
+    bad_temp_state["process_temp"] = 300.0
+    res = client.post("/api/simulator/step", json={"state": bad_temp_state})
+    assert res.status_code == 422
+
+    # 4. Negative tick
+    bad_tick_state = valid_state.copy()
+    bad_tick_state["tick"] = -5
+    res = client.post("/api/simulator/step", json={"state": bad_tick_state})
+    assert res.status_code == 422
+
+
+def test_cors_explicit_origin_allowed():
+    """Verifies that explicitly allowed production origin succeeds in CORS preflight."""
+    response = client.options(
+        "/api/predict",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_cors_unauthorized_origin_rejected():
+    """Verifies that unauthorized external origins are not reflected in CORS headers."""
+    response = client.options(
+        "/api/predict",
+        headers={
+            "Origin": "https://malicious-site.example.com",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert response.headers.get("access-control-allow-origin") != "https://malicious-site.example.com"
+
+
+def test_cors_scoped_preview_regex_pattern():
+    """Verifies that scoped preview regex pattern matches only this project and rejects general domains."""
+    import re
+    from app import preview_origin_regex
+
+    default_pattern = r"^https:\/\/predictive-maintenance-[a-zA-Z0-9_-]+\.vercel\.app$"
+    pattern = preview_origin_regex or default_pattern
+
+    # Legitimate project preview subdomains
+    assert re.match(pattern, "https://predictive-maintenance-frontend-git-main.vercel.app") is not None
+    assert re.match(pattern, "https://predictive-maintenance-backend-pr-12.vercel.app") is not None
+
+    # Unrelated tenants or malicious domains must fail
+    assert re.match(pattern, "https://other-company-app.vercel.app") is None
+    assert re.match(pattern, "https://attacker.vercel.app") is None
+    assert re.match(pattern, "https://predictive-maintenance.com") is None
+
+
+

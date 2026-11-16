@@ -11,6 +11,7 @@ import pandas as pd
 from sklearn.metrics import (
     average_precision_score,
     balanced_accuracy_score,
+    brier_score_loss,
     confusion_matrix,
     f1_score,
     fbeta_score,
@@ -61,6 +62,11 @@ def calculate_classification_metrics(
     except Exception:
         roc_auc = 0.5
 
+    try:
+        brier = float(brier_score_loss(y_true, y_prob))
+    except Exception:
+        brier = 0.0
+
     # Threshold-dependent metrics
     prec = float(precision_score(y_true, y_pred, zero_division=0))
     rec = float(recall_score(y_true, y_pred, zero_division=0))
@@ -79,6 +85,7 @@ def calculate_classification_metrics(
         "threshold": round(float(threshold), 4),
         "average_precision_pr_auc": round(avg_precision, 4),
         "roc_auc": round(roc_auc, 4),
+        "brier_score": round(brier, 4),
         "precision": round(prec, 4),
         "recall": round(rec, 4),
         "f1_score": round(f1, 4),

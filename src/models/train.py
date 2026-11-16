@@ -20,6 +20,7 @@ from src.config import (
     ALL_PREDICTOR_COLUMNS,
     LOGISTIC_REGRESSION_PIPELINE_PATH,
     METADATA_PATH,
+    METRICS_REPORT_PATH,
     MODELS_DIR,
     OUTPUTS_DIR,
     RANDOM_FOREST_PIPELINE_PATH,
@@ -341,8 +342,7 @@ def train_and_evaluate_models() -> Dict[str, Any]:
         "feature_coefficients_lr": lr_coefs_sorted,
     }
 
-    metrics_output_path = OUTPUTS_DIR / "model_evaluation_metrics.json"
-    with open(metrics_output_path, "w") as f:
+    with open(METRICS_REPORT_PATH, "w") as f:
         json.dump(full_report, f, indent=2)
 
     elapsed_time = time.time() - start_time

@@ -1,0 +1,1194 @@
+{
+  "analysis_milestone": "Stage 3B.4 \u2014 CWRU Model Error Analysis and Controlled Improvement",
+  "generated_at": "2026-11-15T19:48:05.531819+00:00",
+  "runtime_seconds": 13.051762,
+  "load_count_reconciliation": {
+    "load_0_hp_windows": 391,
+    "load_1_hp_windows": 406,
+    "load_2_hp_windows": 406,
+    "load_3_hp_windows": 406,
+    "train_loads_012_hp_total": 1203,
+    "test_load_3_hp_total": 406,
+    "grand_total": 1609,
+    "reconciliation_note": "Reconciled: Load 0 has 391 windows (Rec 97 Normal has 14 windows). Loads 1, 2, and 3 each have 406 windows (Recs 98, 99, 100 each have 29 windows). The Stage 3B.2.2 report mistakenly labeled Load 0 count (391) as Load 3 count. Ground truth: Train (0,1,2 HP) = 1,203 windows; Test (3 HP) = 406 windows."
+  },
+  "protocol_b_error_analysis": {
+    "total_fault_windows": 1508,
+    "baseline_rf_errors": 298,
+    "baseline_rf_accuracy": 0.8023872679045093,
+    "baseline_rf_balanced_accuracy": 0.7824302134646962,
+    "dominant_error_specimens": {
+      "IR_0.014": "116/116 windows (100%) misclassified as Ball",
+      "OR_0.014_Centered @ 6:00": "116/116 windows (100%) misclassified as Ball",
+      "explanation": "In 0.014-inch defects, absolute envelope power is 5x to 1,000x lower than 0.007-inch and 0.021-inch training references. Under specimen-disjoint CV, models learn absolute amplitude thresholds from the other sizes, causing 0.014-inch race defects to fall below the defect threshold and default into the low-amplitude Ball class."
+    },
+    "specimen_group_error_summary": [
+      {
+        "class_label": "Ball",
+        "derived_specimen_group": "BALL_0.007",
+        "total_windows": 116,
+        "error_windows": 0,
+        "error_rate": 0.0,
+        "prob_ball_mean": 0.9538405172413793,
+        "prob_ir_mean": 0.027064655172413795,
+        "prob_or_mean": 0.019094827586206894
+      },
+      {
+        "class_label": "Ball",
+        "derived_specimen_group": "BALL_0.014",
+        "total_windows": 116,
+        "error_windows": 18,
+        "error_rate": 0.15517241379310345,
+        "prob_ball_mean": 0.638916529830323,
+        "prob_ir_mean": 0.07017385057471263,
+        "prob_or_mean": 0.2909096195949644
+      },
+      {
+        "class_label": "Ball",
+        "derived_specimen_group": "BALL_0.021",
+        "total_windows": 116,
+        "error_windows": 32,
+        "error_rate": 0.27586206896551724,
+        "prob_ball_mean": 0.6040603448275862,
+        "prob_ir_mean": 0.004676724137931034,
+        "prob_or_mean": 0.39126293103448273
+      },
+      {
+        "class_label": "Inner Race",
+        "derived_specimen_group": "IR_0.007",
+        "total_windows": 116,
+        "error_windows": 5,
+        "error_rate": 0.04310344827586207,
+        "prob_ball_mean": 0.31439655172413794,
+        "prob_ir_mean": 0.5488218390804598,
+        "prob_or_mean": 0.1367816091954023
+      },
+      {
+        "class_label": "Inner Race",
+        "derived_specimen_group": "IR_0.014",
+        "total_windows": 116,
+        "error_windows": 116,
+        "error_rate": 1.0,
+        "prob_ball_mean": 0.7408607628004179,
+        "prob_ir_mean": 0.06413793103448276,
+        "prob_or_mean": 0.19500130616509928
+      },
+      {
+        "class_label": "Inner Race",
+        "derived_specimen_group": "IR_0.021",
+        "total_windows": 116,
+        "error_windows": 3,
+        "error_rate": 0.02586206896551724,
+        "prob_ball_mean": 0.11435262725779968,
+        "prob_ir_mean": 0.5910398193760263,
+        "prob_or_mean": 0.29460755336617406
+      },
+      {
+        "class_label": "Outer Race",
+        "derived_specimen_group": "OR_0.007_Centered @ 6:00",
+        "total_windows": 116,
+        "error_windows": 0,
+        "error_rate": 0.0,
+        "prob_ball_mean": 0.006760057471264368,
+        "prob_ir_mean": 0.014439655172413794,
+        "prob_or_mean": 0.9788002873563217
+      },
+      {
+        "class_label": "Outer Race",
+        "derived_specimen_group": "OR_0.007_Opposite @ 12:00",
+        "total_windows": 116,
+        "error_windows": 1,
+        "error_rate": 0.008620689655172414,
+        "prob_ball_mean": 0.2060324302134647,
+        "prob_ir_mean": 0.04414265188834155,
+        "prob_or_mean": 0.7498249178981937
+      },
+      {
+        "class_label": "Outer Race",
+        "derived_specimen_group": "OR_0.007_Orthogonal @ 3:00",
+        "total_windows": 116,
+        "error_windows": 7,
+        "error_rate": 0.0603448275862069,
+        "prob_ball_mean": 0.3748850574712643,
+        "prob_ir_mean": 0.11396551724137932,
+        "prob_or_mean": 0.5111494252873563
+      },
+      {
+        "class_label": "Outer Race",
+        "derived_specimen_group": "OR_0.014_Centered @ 6:00",
+        "total_windows": 116,
+        "error_windows": 116,
+        "error_rate": 1.0,
+        "prob_ball_mean": 0.995,
+        "prob_ir_mean": 0.004913793103448276,
+        "prob_or_mean": 8.620689655172414e-05
+      },
+      {
+        "class_label": "Outer Race",
+        "derived_specimen_group": "OR_0.021_Centered @ 6:00",
+        "total_windows": 116,
+        "error_windows": 0,
+        "error_rate": 0.0,
+        "prob_ball_mean": 0.15204741379310346,
+        "prob_ir_mean": 0.19871408045977013,
+        "prob_or_mean": 0.6492385057471265
+      },
+      {
+        "class_label": "Outer Race",
+        "derived_specimen_group": "OR_0.021_Opposite @ 12:00",
+        "total_windows": 116,
+        "error_windows": 0,
+        "error_rate": 0.0,
+        "prob_ball_mean": 0.19210488505747128,
+        "prob_ir_mean": 0.22262212643678161,
+        "prob_or_mean": 0.5852729885057472
+      },
+      {
+        "class_label": "Outer Race",
+        "derived_specimen_group": "OR_0.021_Orthogonal @ 3:00",
+        "total_windows": 116,
+        "error_windows": 0,
+        "error_rate": 0.0,
+        "prob_ball_mean": 0.13254022988505748,
+        "prob_ir_mean": 0.13049137931034482,
+        "prob_or_mean": 0.7369683908045976
+      }
+    ]
+  },
+  "feature_interpretability": {
+    "gini_vs_permutation_importance": {
+      "de_rms": {
+        "permutation_importance": 0.03591954022988505
+      },
+      "de_peak_to_peak": {
+        "permutation_importance": 0.040389527458492974
+      },
+      "de_kurtosis": {
+        "permutation_importance": -0.004022988505747134
+      },
+      "de_skewness": {
+        "permutation_importance": -0.0005747126436781768
+      },
+      "de_crest_factor": {
+        "permutation_importance": -0.0026819923371647625
+      },
+      "de_shape_factor": {
+        "permutation_importance": -0.008429118773946372
+      },
+      "de_impulse_factor": {
+        "permutation_importance": -0.0036717752234993704
+      },
+      "de_margin_factor": {
+        "permutation_importance": -0.002203065134099621
+      },
+      "spectral_centroid": {
+        "permutation_importance": 0.006226053639846755
+      },
+      "spectral_spread": {
+        "permutation_importance": -0.00909961685823755
+      },
+      "resonance_band_magnitude_kurtosis": {
+        "permutation_importance": -0.006609195402298858
+      },
+      "bpfo_envelope_power": {
+        "permutation_importance": 0.28991060025542786
+      },
+      "bpfi_envelope_power": {
+        "permutation_importance": 0.1664431673052363
+      },
+      "two_bsf_envelope_power": {
+        "permutation_importance": 0.018199233716475135
+      },
+      "shaft_harmonics_ratio": {
+        "permutation_importance": -0.0014687100893997532
+      },
+      "high_freq_resonance_ratio": {
+        "permutation_importance": -0.006353767560664104
+      }
+    }
+  },
+  "weighting_strategy_comparison": {
+    "Experiment_A_Unweighted": {
+      "accuracy": 0.7884615384615384,
+      "balanced_accuracy": 0.7634099616858236,
+      "macro_f1": 0.7638134429510459,
+      "weighted_f1": 0.796488180859675,
+      "roc_auc_macro_ovr": 0.4854956424702263,
+      "pr_auc_macro_ovr": 0.40497584370807466,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9613733905579399,
+          "recall": 0.6436781609195402,
+          "f1_score": 0.7710843373493976,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5470588235294118,
+          "recall": 0.8017241379310345,
+          "f1_score": 0.6503496503496503,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.8967320261437909,
+          "recall": 0.8448275862068966,
+          "f1_score": 0.87000634115409,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            224,
+            114,
+            10
+          ],
+          [
+            0,
+            279,
+            69
+          ],
+          [
+            9,
+            117,
+            686
+          ]
+        ],
+        "normalized": [
+          [
+            0.6436781609195402,
+            0.3275862068965517,
+            0.028735632183908046
+          ],
+          [
+            0.0,
+            0.8017241379310345,
+            0.19827586206896552
+          ],
+          [
+            0.011083743842364532,
+            0.1440886699507389,
+            0.8448275862068966
+          ]
+        ]
+      },
+      "brier_score": 0.8201618439889415
+    },
+    "Experiment_B_Class_Balanced": {
+      "accuracy": 0.8023872679045093,
+      "balanced_accuracy": 0.7824302134646962,
+      "macro_f1": 0.7779943434439565,
+      "weighted_f1": 0.8112351745166267,
+      "roc_auc_macro_ovr": 0.511960970971821,
+      "pr_auc_macro_ovr": 0.4163439803206934,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9696969696969697,
+          "recall": 0.6436781609195402,
+          "f1_score": 0.7737478411053541,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5559701492537313,
+          "recall": 0.8563218390804598,
+          "f1_score": 0.6742081447963801,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.9284750337381916,
+          "recall": 0.8472906403940886,
+          "f1_score": 0.8860270444301352,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            224,
+            121,
+            3
+          ],
+          [
+            0,
+            298,
+            50
+          ],
+          [
+            7,
+            117,
+            688
+          ]
+        ],
+        "normalized": [
+          [
+            0.6436781609195402,
+            0.34770114942528735,
+            0.008620689655172414
+          ],
+          [
+            0.0,
+            0.8563218390804598,
+            0.14367816091954022
+          ],
+          [
+            0.008620689655172414,
+            0.1440886699507389,
+            0.8472906403940886
+          ]
+        ]
+      },
+      "brier_score": 0.7833345816656212
+    },
+    "Experiment_C_Class_and_Rec_Balanced": {
+      "accuracy": 0.8023872679045093,
+      "balanced_accuracy": 0.7824302134646962,
+      "macro_f1": 0.7779943434439565,
+      "weighted_f1": 0.8112351745166267,
+      "roc_auc_macro_ovr": 0.5119638610497707,
+      "pr_auc_macro_ovr": 0.41634632624005924,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9696969696969697,
+          "recall": 0.6436781609195402,
+          "f1_score": 0.7737478411053541,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5559701492537313,
+          "recall": 0.8563218390804598,
+          "f1_score": 0.6742081447963801,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.9284750337381916,
+          "recall": 0.8472906403940886,
+          "f1_score": 0.8860270444301352,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            224,
+            121,
+            3
+          ],
+          [
+            0,
+            298,
+            50
+          ],
+          [
+            7,
+            117,
+            688
+          ]
+        ],
+        "normalized": [
+          [
+            0.6436781609195402,
+            0.34770114942528735,
+            0.008620689655172414
+          ],
+          [
+            0.0,
+            0.8563218390804598,
+            0.14367816091954022
+          ],
+          [
+            0.008620689655172414,
+            0.1440886699507389,
+            0.8472906403940886
+          ]
+        ]
+      },
+      "brier_score": 0.7833345816656212
+    }
+  },
+  "controlled_model_improvements": {
+    "RF_Baseline": {
+      "accuracy": 0.8023872679045093,
+      "balanced_accuracy": 0.7824302134646962,
+      "macro_f1": 0.7779943434439565,
+      "weighted_f1": 0.8112351745166267,
+      "roc_auc_macro_ovr": 0.5119642739180491,
+      "pr_auc_macro_ovr": 0.4163486152030263,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9696969696969697,
+          "recall": 0.6436781609195402,
+          "f1_score": 0.7737478411053541,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5559701492537313,
+          "recall": 0.8563218390804598,
+          "f1_score": 0.6742081447963801,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.9284750337381916,
+          "recall": 0.8472906403940886,
+          "f1_score": 0.8860270444301352,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            224,
+            121,
+            3
+          ],
+          [
+            0,
+            298,
+            50
+          ],
+          [
+            7,
+            117,
+            688
+          ]
+        ],
+        "normalized": [
+          [
+            0.6436781609195402,
+            0.34770114942528735,
+            0.008620689655172414
+          ],
+          [
+            0.0,
+            0.8563218390804598,
+            0.14367816091954022
+          ],
+          [
+            0.008620689655172414,
+            0.1440886699507389,
+            0.8472906403940886
+          ]
+        ]
+      },
+      "brier_score": 0.7833345816656212
+    },
+    "RF_Shallow_d6": {
+      "accuracy": 0.8017241379310345,
+      "balanced_accuracy": 0.7825670498084291,
+      "macro_f1": 0.7780302774395328,
+      "weighted_f1": 0.8106426900909691,
+      "roc_auc_macro_ovr": 0.5127500802144084,
+      "pr_auc_macro_ovr": 0.41414114776895433,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9698275862068966,
+          "recall": 0.646551724137931,
+          "f1_score": 0.7758620689655172,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5559701492537313,
+          "recall": 0.8563218390804598,
+          "f1_score": 0.6742081447963801,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.927027027027027,
+          "recall": 0.8448275862068966,
+          "f1_score": 0.884020618556701,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            225,
+            119,
+            4
+          ],
+          [
+            0,
+            298,
+            50
+          ],
+          [
+            7,
+            119,
+            686
+          ]
+        ],
+        "normalized": [
+          [
+            0.646551724137931,
+            0.34195402298850575,
+            0.011494252873563218
+          ],
+          [
+            0.0,
+            0.8563218390804598,
+            0.14367816091954022
+          ],
+          [
+            0.008620689655172414,
+            0.14655172413793102,
+            0.8448275862068966
+          ]
+        ]
+      },
+      "brier_score": 0.7985439499067019
+    },
+    "RF_Deep_d15": {
+      "accuracy": 0.7911140583554377,
+      "balanced_accuracy": 0.7661466885604816,
+      "macro_f1": 0.7644398639035913,
+      "weighted_f1": 0.7985562338279512,
+      "roc_auc_macro_ovr": 0.49892760413717613,
+      "pr_auc_macro_ovr": 0.41448306358625175,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9684684684684685,
+          "recall": 0.617816091954023,
+          "f1_score": 0.7543859649122807,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5513307984790875,
+          "recall": 0.8333333333333334,
+          "f1_score": 0.6636155606407322,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.9052631578947369,
+          "recall": 0.8472906403940886,
+          "f1_score": 0.8753180661577609,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            215,
+            119,
+            14
+          ],
+          [
+            0,
+            290,
+            58
+          ],
+          [
+            7,
+            117,
+            688
+          ]
+        ],
+        "normalized": [
+          [
+            0.617816091954023,
+            0.34195402298850575,
+            0.040229885057471264
+          ],
+          [
+            0.0,
+            0.8333333333333334,
+            0.16666666666666666
+          ],
+          [
+            0.008620689655172414,
+            0.1440886699507389,
+            0.8472906403940886
+          ]
+        ]
+      },
+      "brier_score": 0.7931521220159152
+    },
+    "RF_Subspace_half": {
+      "accuracy": 0.7738726790450928,
+      "balanced_accuracy": 0.7691570881226054,
+      "macro_f1": 0.7515841239556735,
+      "weighted_f1": 0.782009713421505,
+      "roc_auc_macro_ovr": 0.5411050478455354,
+      "pr_auc_macro_ovr": 0.42976046872261847,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.8041958041958042,
+          "recall": 0.6609195402298851,
+          "f1_score": 0.7255520504731862,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5597014925373134,
+          "recall": 0.8620689655172413,
+          "f1_score": 0.6787330316742082,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.9285714285714286,
+          "recall": 0.7844827586206896,
+          "f1_score": 0.8504672897196262,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            230,
+            117,
+            1
+          ],
+          [
+            0,
+            300,
+            48
+          ],
+          [
+            56,
+            119,
+            637
+          ]
+        ],
+        "normalized": [
+          [
+            0.6609195402298851,
+            0.33620689655172414,
+            0.0028735632183908046
+          ],
+          [
+            0.0,
+            0.8620689655172413,
+            0.13793103448275862
+          ],
+          [
+            0.06896551724137931,
+            0.14655172413793102,
+            0.7844827586206896
+          ]
+        ]
+      },
+      "brier_score": 0.8241580205825919
+    },
+    "RF_200_trees": {
+      "accuracy": 0.8023872679045093,
+      "balanced_accuracy": 0.7835249042145594,
+      "macro_f1": 0.7789871083062646,
+      "weighted_f1": 0.8113051114602451,
+      "roc_auc_macro_ovr": 0.503797503444501,
+      "pr_auc_macro_ovr": 0.4099091581334358,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9699570815450643,
+          "recall": 0.6494252873563219,
+          "f1_score": 0.7779690189328744,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5570093457943925,
+          "recall": 0.8563218390804598,
+          "f1_score": 0.6749716874292185,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.927027027027027,
+          "recall": 0.8448275862068966,
+          "f1_score": 0.884020618556701,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            226,
+            118,
+            4
+          ],
+          [
+            0,
+            298,
+            50
+          ],
+          [
+            7,
+            119,
+            686
+          ]
+        ],
+        "normalized": [
+          [
+            0.6494252873563219,
+            0.3390804597701149,
+            0.011494252873563218
+          ],
+          [
+            0.0,
+            0.8563218390804598,
+            0.14367816091954022
+          ],
+          [
+            0.008620689655172414,
+            0.14655172413793102,
+            0.8448275862068966
+          ]
+        ]
+      },
+      "brier_score": 0.7997002685172258
+    },
+    "HGB_Baseline": {
+      "accuracy": 0.7546419098143236,
+      "balanced_accuracy": 0.7167487684729065,
+      "macro_f1": 0.7199052181150617,
+      "weighted_f1": 0.7628523207957649,
+      "roc_auc_macro_ovr": 0.5944210878961176,
+      "pr_auc_macro_ovr": 0.42878861648476224,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.933649289099526,
+          "recall": 0.5660919540229885,
+          "f1_score": 0.7048300536672629,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.49616858237547895,
+          "recall": 0.7442528735632183,
+          "f1_score": 0.5954022988505747,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.88,
+          "recall": 0.8399014778325123,
+          "f1_score": 0.8594833018273472,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            197,
+            147,
+            4
+          ],
+          [
+            0,
+            259,
+            89
+          ],
+          [
+            14,
+            116,
+            682
+          ]
+        ],
+        "normalized": [
+          [
+            0.5660919540229885,
+            0.4224137931034483,
+            0.011494252873563218
+          ],
+          [
+            0.0,
+            0.7442528735632183,
+            0.2557471264367816
+          ],
+          [
+            0.017241379310344827,
+            0.14285714285714285,
+            0.8399014778325123
+          ]
+        ]
+      },
+      "brier_score": 0.876148534761001
+    },
+    "HGB_Conservative_lr05": {
+      "accuracy": 0.7645888594164456,
+      "balanced_accuracy": 0.7300218938149973,
+      "macro_f1": 0.7302487195798122,
+      "weighted_f1": 0.7728095531156942,
+      "roc_auc_macro_ovr": 0.6112813308042201,
+      "pr_auc_macro_ovr": 0.44141549705053224,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9380952380952381,
+          "recall": 0.5660919540229885,
+          "f1_score": 0.7060931899641577,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.508411214953271,
+          "recall": 0.7816091954022989,
+          "f1_score": 0.6160815402038505,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.8964613368283093,
+          "recall": 0.8423645320197044,
+          "f1_score": 0.8685714285714285,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            197,
+            147,
+            4
+          ],
+          [
+            1,
+            272,
+            75
+          ],
+          [
+            12,
+            116,
+            684
+          ]
+        ],
+        "normalized": [
+          [
+            0.5660919540229885,
+            0.4224137931034483,
+            0.011494252873563218
+          ],
+          [
+            0.0028735632183908046,
+            0.7816091954022989,
+            0.21551724137931033
+          ],
+          [
+            0.014778325123152709,
+            0.14285714285714285,
+            0.8423645320197044
+          ]
+        ]
+      },
+      "brier_score": 0.8674621368806511
+    },
+    "HGB_L2_Reg": {
+      "accuracy": 0.7705570291777188,
+      "balanced_accuracy": 0.7391899288451013,
+      "macro_f1": 0.7368385292706039,
+      "weighted_f1": 0.7786861973347975,
+      "roc_auc_macro_ovr": 0.5626045146556443,
+      "pr_auc_macro_ovr": 0.432733296735554,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.9380952380952381,
+          "recall": 0.5660919540229885,
+          "f1_score": 0.7060931899641577,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5174311926605505,
+          "recall": 0.8103448275862069,
+          "f1_score": 0.631578947368421,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.9070385126162018,
+          "recall": 0.8411330049261084,
+          "f1_score": 0.8728434504792332,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            197,
+            147,
+            4
+          ],
+          [
+            0,
+            282,
+            66
+          ],
+          [
+            13,
+            116,
+            683
+          ]
+        ],
+        "normalized": [
+          [
+            0.5660919540229885,
+            0.4224137931034483,
+            0.011494252873563218
+          ],
+          [
+            0.0,
+            0.8103448275862069,
+            0.1896551724137931
+          ],
+          [
+            0.01600985221674877,
+            0.14285714285714285,
+            0.8411330049261084
+          ]
+        ]
+      },
+      "brier_score": 0.8800310363310831
+    }
+  },
+  "v1_vs_v2_feature_investigation": {
+    "Candidate_V2_Relative_Envelope_Ratios": {
+      "accuracy": 0.7612732095490716,
+      "balanced_accuracy": 0.7536945812807883,
+      "macro_f1": 0.7500884173297967,
+      "weighted_f1": 0.7771985309120586,
+      "roc_auc_macro_ovr": 0.456817457958213,
+      "pr_auc_macro_ovr": 0.4018658871531208,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 1.0,
+          "recall": 0.6666666666666666,
+          "f1_score": 0.8,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.4896551724137931,
+          "recall": 0.8160919540229885,
+          "f1_score": 0.6120689655172413,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.9080459770114943,
+          "recall": 0.7783251231527094,
+          "f1_score": 0.8381962864721485,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            232,
+            116,
+            0
+          ],
+          [
+            0,
+            284,
+            64
+          ],
+          [
+            0,
+            180,
+            632
+          ]
+        ],
+        "normalized": [
+          [
+            0.6666666666666666,
+            0.3333333333333333,
+            0.0
+          ],
+          [
+            0.0,
+            0.8160919540229885,
+            0.1839080459770115
+          ],
+          [
+            0.0,
+            0.22167487684729065,
+            0.7783251231527094
+          ]
+        ]
+      },
+      "brier_score": 0.900435440840085
+    },
+    "Ablation_Time_Domain_Only": {
+      "accuracy": 0.256631299734748,
+      "balanced_accuracy": 0.30719759168035027,
+      "macro_f1": 0.2923434774181043,
+      "weighted_f1": 0.2556637392458288,
+      "roc_auc_macro_ovr": 0.24478688919087255,
+      "pr_auc_macro_ovr": 0.24741526659208316,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.6421800947867299,
+          "recall": 0.7787356321839081,
+          "f1_score": 0.7038961038961039,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.2196969696969697,
+          "recall": 0.14285714285714285,
+          "f1_score": 0.17313432835820897,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            0,
+            12,
+            336
+          ],
+          [
+            1,
+            271,
+            76
+          ],
+          [
+            557,
+            139,
+            116
+          ]
+        ],
+        "normalized": [
+          [
+            0.0,
+            0.034482758620689655,
+            0.9655172413793104
+          ],
+          [
+            0.0028735632183908046,
+            0.7787356321839081,
+            0.21839080459770116
+          ],
+          [
+            0.6859605911330049,
+            0.17118226600985223,
+            0.14285714285714285
+          ]
+        ]
+      }
+    },
+    "Ablation_Freq_Envelope_Only": {
+      "accuracy": 0.71684350132626,
+      "balanced_accuracy": 0.7070333880678709,
+      "macro_f1": 0.6951810178906387,
+      "weighted_f1": 0.7256410254184592,
+      "roc_auc_macro_ovr": 0.6016324221920238,
+      "pr_auc_macro_ovr": 0.42857525923845835,
+      "per_class_metrics": {
+        "Inner Race": {
+          "precision": 0.7765567765567766,
+          "recall": 0.6091954022988506,
+          "f1_score": 0.6827697262479872,
+          "support": 348
+        },
+        "Ball": {
+          "precision": 0.5018656716417911,
+          "recall": 0.7729885057471264,
+          "f1_score": 0.6085972850678733,
+          "support": 348
+        },
+        "Outer Race": {
+          "precision": 0.8583690987124464,
+          "recall": 0.7389162561576355,
+          "f1_score": 0.7941760423560555,
+          "support": 812
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "Inner Race",
+          "Ball",
+          "Outer Race"
+        ],
+        "counts": [
+          [
+            212,
+            116,
+            20
+          ],
+          [
+            0,
+            269,
+            79
+          ],
+          [
+            61,
+            151,
+            600
+          ]
+        ],
+        "normalized": [
+          [
+            0.6091954022988506,
+            0.3333333333333333,
+            0.05747126436781609
+          ],
+          [
+            0.0,
+            0.7729885057471264,
+            0.22701149425287356
+          ],
+          [
+            0.07512315270935961,
+            0.18596059113300492,
+            0.7389162561576355
+          ]
+        ]
+      }
+    }
+  }
+}

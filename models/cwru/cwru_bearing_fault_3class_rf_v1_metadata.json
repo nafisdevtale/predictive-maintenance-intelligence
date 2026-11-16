@@ -1,0 +1,156 @@
+{
+  "model_id": "cwru_bearing_fault_3class_rf_v1",
+  "model_track_id": "cwru_bearing_fault",
+  "dataset_id": "cwru_bearing",
+  "task_type": "three_class_fault_mode_diagnosis",
+  "model_family": "RandomForestClassifier",
+  "model_version": "1.0.0",
+  "feature_schema_id": "cwru_time_freq_16feat_v1",
+  "feature_schema_version": "1.0.0",
+  "preprocessing_version": "cwru_cohort_harmonization_v1",
+  "target_definition": "Three-class bearing fault mode: Ball, Inner Race, Outer Race (Normal state excluded)",
+  "class_mapping": [
+    "Ball",
+    "Inner Race",
+    "Outer Race"
+  ],
+  "class_index_map": {
+    "Ball": 0,
+    "Inner Race": 1,
+    "Outer Race": 2
+  },
+  "feature_names": [
+    "de_rms",
+    "de_peak_to_peak",
+    "de_kurtosis",
+    "de_skewness",
+    "de_crest_factor",
+    "de_shape_factor",
+    "de_impulse_factor",
+    "de_margin_factor",
+    "spectral_centroid",
+    "spectral_spread",
+    "resonance_band_magnitude_kurtosis",
+    "bpfo_envelope_power",
+    "bpfi_envelope_power",
+    "two_bsf_envelope_power",
+    "shaft_harmonics_ratio",
+    "high_freq_resonance_ratio"
+  ],
+  "training_configuration": {
+    "n_estimators": 100,
+    "max_depth": 10,
+    "min_samples_leaf": 2,
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "training_sample_count": 1508,
+  "training_weighting_strategy": "full_dataset_class_balanced (w_c = N_fault / (3 * N_c))",
+  "validation_protocols": [
+    "Protocol_B_Specimen_Disjoint"
+  ],
+  "validation_metrics": {
+    "protocol_b_specimen_disjoint": {
+      "pooled_balanced_accuracy": 0.7824,
+      "pooled_macro_f1": 0.778,
+      "pooled_weighted_f1": 0.7845,
+      "brier_score": 0.7833,
+      "fold_balanced_accuracies": [
+        0.819,
+        0.5934,
+        0.8525
+      ],
+      "fold_macro_f1s": [
+        0.826,
+        0.5367,
+        0.855
+      ]
+    }
+  },
+  "calibration_status": "UNCALIBRATED (Brier score 0.7833; demonstrates overconfidence on anomalous 0.014-inch fault severities)",
+  "known_limitations": [
+    "Evaluated across the 13 available EDM-seeded bearing specimens under 3-fold cross-validation.",
+    "Normal class is strictly excluded; must NOT be used for healthy-vs-faulty discrimination.",
+    "Drop in sensitivity on 0.014-inch defect depths due to empirical amplitude attenuation in CWRU test bench.",
+    "Not certified as a general-purpose field diagnostic model on unseeded industrial bearings."
+  ],
+  "artifact_location": "models/cwru/cwru_bearing_fault_3class_rf_v1.joblib",
+  "artifact_checksum": "7e7e683cec2259d7cdd398e19ff534a5c3bd9086ff487c31dc1cd77526cfab11",
+  "training_timestamp": "2026-11-15T19:52:26.094405+00:00",
+  "acceptance_status": "ACCEPTED RESEARCH BENCHMARK MODEL",
+  "inference_contract": {
+    "model_id": "cwru_bearing_fault_3class_rf_v1",
+    "model_version": "1.0.0",
+    "model_track_id": "cwru_bearing_fault",
+    "dataset_id": "cwru_bearing",
+    "feature_schema_id": "cwru_time_freq_16feat_v1",
+    "feature_schema_version": "1.0.0",
+    "preprocessing_version": "cwru_cohort_harmonization_v1",
+    "input_contract": {
+      "required_features": [
+        "de_rms",
+        "de_peak_to_peak",
+        "de_kurtosis",
+        "de_skewness",
+        "de_crest_factor",
+        "de_shape_factor",
+        "de_impulse_factor",
+        "de_margin_factor",
+        "spectral_centroid",
+        "spectral_spread",
+        "resonance_band_magnitude_kurtosis",
+        "bpfo_envelope_power",
+        "bpfi_envelope_power",
+        "two_bsf_envelope_power",
+        "shaft_harmonics_ratio",
+        "high_freq_resonance_ratio"
+      ],
+      "feature_count": 16,
+      "feature_order_strict": true,
+      "expected_dtype": "float64",
+      "missing_value_policy": "REJECT (NaN or Inf values raise ValueError; no silent default filling)",
+      "allowed_domains": {
+        "time_domain_features": [
+          "de_rms",
+          "de_peak_to_peak",
+          "de_kurtosis",
+          "de_skewness",
+          "de_crest_factor",
+          "de_shape_factor",
+          "de_impulse_factor",
+          "de_margin_factor"
+        ],
+        "frequency_envelope_features": [
+          "spectral_centroid",
+          "spectral_spread",
+          "resonance_band_magnitude_kurtosis",
+          "bpfo_envelope_power",
+          "bpfi_envelope_power",
+          "two_bsf_envelope_power",
+          "shaft_harmonics_ratio",
+          "high_freq_resonance_ratio"
+        ]
+      }
+    },
+    "output_contract": {
+      "class_labels": [
+        "Ball",
+        "Inner Race",
+        "Outer Race"
+      ],
+      "class_count": 3,
+      "class_index_map": {
+        "Ball": 0,
+        "Inner Race": 1,
+        "Outer Race": 2
+      },
+      "output_format": {
+        "predicted_class": "string (one of class_labels)",
+        "class_probabilities": "dict mapping each class label to float in [0.0, 1.0]",
+        "probability_status": "UNCALIBRATED (Raw tree-ensemble frequencies; not certified physical certainty)",
+        "feature_schema_version": "1.0.0",
+        "model_version": "1.0.0"
+      }
+    }
+  }
+}

@@ -1,8 +1,17 @@
 {
   "metadata": {
     "selected_model": "Random Forest",
-    "selected_pipeline_path": "/Users/nafisdevtale/Documents/predictive-maintenance-intelligence/models/random_forest_pipeline.joblib",
+    "selected_pipeline_path": "models/random_forest_pipeline.joblib",
+    "pipeline_sha256": "7d4aae4cca14ce7a71350b972f1ec618e291abdd4d397fd9d432846af40e2882",
     "selected_threshold": 0.31,
+    "warning_threshold_ratio": 0.70,
+    "warning_threshold": 0.217,
+    "status_policy": {
+      "normal_operation": "score < 0.217 (score < 0.70 * decision_threshold)",
+      "attention_advised": "0.217 <= score < 0.310 (heuristic early-warning boundary)",
+      "maintenance_required": "score >= 0.310 (F2-optimal operational cutoff)",
+      "policy_note": "The 0.70 warning multiplier is an operational heuristic for preventative inspection, not a scientifically calibrated probability boundary."
+    },
     "threshold_selection_method": "F2-score maximization on 5-fold out-of-fold training probabilities",
     "random_state": 42,
     "features": [
@@ -1454,6 +1463,7 @@
         "threshold": 0.5,
         "average_precision_pr_auc": 0.4659,
         "roc_auc": 0.934,
+        "brier_score": 0.1046,
         "precision": 0.1772,
         "recall": 0.8676,
         "f1_score": 0.2943,
@@ -1473,6 +1483,7 @@
         "threshold": 0.81,
         "average_precision_pr_auc": 0.4659,
         "roc_auc": 0.934,
+        "brier_score": 0.1046,
         "precision": 0.4128,
         "recall": 0.6618,
         "f1_score": 0.5085,
@@ -1494,6 +1505,7 @@
         "threshold": 0.5,
         "average_precision_pr_auc": 0.8687,
         "roc_auc": 0.9684,
+        "brier_score": 0.0113,
         "precision": 0.918,
         "recall": 0.8235,
         "f1_score": 0.8682,
@@ -1513,6 +1525,7 @@
         "threshold": 0.31,
         "average_precision_pr_auc": 0.8687,
         "roc_auc": 0.9684,
+        "brier_score": 0.0113,
         "precision": 0.6556,
         "recall": 0.8676,
         "f1_score": 0.7468,

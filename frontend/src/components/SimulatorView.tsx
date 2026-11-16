@@ -19,6 +19,9 @@ import {
   Thermometer,
   Gauge,
   Zap,
+  Wrench,
+  Cpu,
+  Radio,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -53,6 +56,7 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
   isRunningRef.current = isRunning;
   const simStateRef = useRef(simState);
   simStateRef.current = simState;
+  const isSteppingRef = useRef(false);
 
   // Initialize simulator
   const handleInitialize = async (selectedScenario = scenario, selectedType = machineType) => {
@@ -75,9 +79,10 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Step function
+  // Step function with concurrency guard
   const handleStep = async () => {
-    if (!simStateRef.current) return;
+    if (isSteppingRef.current || !simStateRef.current) return;
+    isSteppingRef.current = true;
     try {
       const result = await stepSimulator(simStateRef.current);
       setSimState(result.next_state);
@@ -102,6 +107,8 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
     } catch (err: any) {
       setError(err.message || "Error advancing simulation step");
       setIsRunning(false);
+    } finally {
+      isSteppingRef.current = false;
     }
   };
 
@@ -135,36 +142,39 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
 
   return (
     <div className="space-y-6">
-      {/* Simulation Notice */}
-      <div className="bg-indigo-50 border border-indigo-200 px-4 py-3 rounded-xl flex items-center justify-between text-xs text-indigo-900">
-        <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-indigo-600 animate-pulse" />
-          <span>
-            <strong>Simulated Telemetry Stream:</strong> Generating physics-grounded random-walk inputs within empirical AI4I 2020 domain ranges. Client-driven stateless execution.
-          </span>
+      {/* Top Banner Notice */}
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <Radio className="w-5 h-5 text-indigo-600 animate-pulse" />
+            <h2 className="text-base font-bold text-slate-900">Development Telemetry Simulator</h2>
+          </div>
+          <p className="text-xs text-slate-500 mt-1 max-w-3xl leading-relaxed">
+            Stateless synthetic testbed generating physics-grounded random-walk sensor telemetry within empirical UCI AI4I 2020 domain boundaries. Use to validate model responsiveness across standard and anomalous operational profiles.
+          </p>
         </div>
-        <span className="bg-indigo-200 text-indigo-800 font-bold px-2 py-0.5 rounded text-[10px] uppercase">
-          SYNTHETIC TELEMETRY
+        <span className="text-[10px] font-mono uppercase bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded border border-indigo-200 whitespace-nowrap hidden sm:inline-block font-semibold">
+          Synthetic Testbed
         </span>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-xs rounded-r-lg">
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs">
           {error}
         </div>
       )}
 
       {/* Control Panel */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Operational Scenario
             </label>
             <select
               value={scenario}
               onChange={(e) => handleScenarioChange(e.target.value)}
-              className="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-indigo-500"
             >
               <option value="normal">Normal Operation (Baseline)</option>
               <option value="elevated_load">Elevated Load (High Torque / Low Speed)</option>
@@ -174,32 +184,32 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Machine Quality Variant
             </label>
             <select
               value={machineType}
               onChange={(e) => handleTypeChange(e.target.value)}
-              className="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-indigo-500"
             >
-              <option value="L">Type L (Low Quality - 60% of fleet)</option>
+              <option value="L">Type L (Standard Quality - 60% of fleet)</option>
               <option value="M">Type M (Medium Quality - 30% of fleet)</option>
               <option value="H">Type H (High Quality - 10% of fleet)</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Stream Pace
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Stream Interval
             </label>
             <select
               value={stepIntervalMs}
               onChange={(e) => setStepIntervalMs(Number(e.target.value))}
-              className="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full text-xs border border-slate-300 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-indigo-500"
             >
-              <option value={1000}>Fast (1.0 sec / tick)</option>
-              <option value={1500}>Normal (1.5 sec / tick)</option>
-              <option value={2500}>Slow (2.5 sec / tick)</option>
+              <option value={1000}>Fast (1.0 s / tick)</option>
+              <option value={1500}>Normal (1.5 s / tick)</option>
+              <option value={2500}>Slow (2.5 s / tick)</option>
             </select>
           </div>
 
@@ -208,26 +218,26 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
               <button
                 onClick={() => setIsRunning(true)}
                 disabled={loading || !simState}
-                className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-4 rounded-lg text-sm shadow transition"
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-3 rounded-lg text-xs shadow-sm transition"
               >
-                <Play className="w-4 h-4" /> Start
+                <Play className="w-3.5 h-3.5" /> Start
               </button>
             ) : (
               <button
                 onClick={() => setIsRunning(false)}
-                className="flex-1 flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-4 rounded-lg text-sm shadow transition"
+                className="flex-1 flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-3 rounded-lg text-xs shadow-sm transition"
               >
-                <Pause className="w-4 h-4" /> Pause
+                <Pause className="w-3.5 h-3.5" /> Pause
               </button>
             )}
 
             <button
               onClick={handleStep}
               disabled={isRunning || loading || !simState}
-              className="p-2 border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition"
+              className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition"
               title="Step Single Tick"
             >
-              <SkipForward className="w-5 h-5" />
+              <SkipForward className="w-4 h-4" />
             </button>
 
             <button
@@ -235,10 +245,10 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
                 setIsRunning(false);
                 handleInitialize();
               }}
-              className="p-2 border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition"
+              className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition"
               title="Reset Simulator"
             >
-              <RotateCcw className="w-5 h-5" />
+              <RotateCcw className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -247,130 +257,136 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
       {/* Live Status & Gauge Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Anomaly Gauge Card */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
           <div>
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Random Forest Model Assessment
-            </span>
-            <div className="mt-4 flex items-baseline justify-between">
-              <div>
-                <span className="text-4xl font-extrabold text-slate-900">
-                  {currentScore.toFixed(4)}
-                </span>
-                <span className="text-xs text-slate-500 ml-2">Score [0.0 - 1.0]</span>
-              </div>
-              <div
-                className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Predicted Anomaly Risk
+              </span>
+              <span
+                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
                   currentStatus === "MAINTENANCE_REQUIRED"
-                    ? "bg-red-100 text-red-800 border border-red-300"
+                    ? "bg-rose-100 text-rose-800 border border-rose-200"
                     : currentStatus === "ATTENTION_ADVISED"
-                    ? "bg-amber-100 text-amber-800 border border-amber-300"
-                    : "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                    ? "bg-amber-100 text-amber-800 border border-amber-200"
+                    : "bg-emerald-100 text-emerald-800 border border-emerald-200"
                 }`}
               >
                 {currentStatus.replace("_", " ")}
+              </span>
+            </div>
+
+            <div className="mt-4 flex items-baseline justify-between">
+              <div>
+                <span className="text-3xl font-extrabold text-slate-900 font-mono">
+                  {currentScore.toFixed(4)}
+                </span>
+                <span className="text-xs text-slate-500 ml-1.5">[0.0 - 1.0]</span>
+              </div>
+              <div className="text-right text-xs">
+                <span className="text-slate-500">Cutoff: </span>
+                <span className="font-mono font-bold text-amber-700">{decisionThreshold.toFixed(2)}</span>
               </div>
             </div>
 
             {/* Score Bar with Threshold */}
             <div className="mt-4 relative pt-1">
-              <div className="overflow-hidden h-3 text-xs flex rounded-full bg-slate-100 border border-slate-200">
+              <div className="overflow-hidden h-2.5 text-xs flex rounded-full bg-slate-100 border border-slate-200">
                 <div
                   style={{ width: `${Math.min(currentScore * 100, 100)}%` }}
                   className={`shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center transition-all duration-300 ${
-                    currentScore >= decisionThreshold ? "bg-red-500" : "bg-emerald-500"
+                    currentScore >= decisionThreshold ? "bg-rose-500" : "bg-emerald-500"
                   }`}
                 />
               </div>
-              {/* Threshold pointer */}
               <div
-                className="absolute top-0 w-0.5 h-5 bg-slate-900"
+                className="absolute top-0 w-0.5 h-4 bg-slate-900"
                 style={{ left: `${decisionThreshold * 100}%` }}
                 title={`Decision Cutoff: ${decisionThreshold}`}
               />
-              <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                <span>0.00 (Safe)</span>
+              <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                <span>0.00 (Normal)</span>
                 <span className="font-semibold text-slate-700">Cutoff: {decisionThreshold.toFixed(2)}</span>
                 <span>1.00 (Failure)</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-slate-100 text-[11px] text-slate-500">
+          <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
             {latestStep?.prediction.score_interpretation ||
               "Run the simulator to stream live synthetic telemetry into the model."}
           </div>
         </div>
 
         {/* Current Live Sensor Readings */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Instantaneous Sensor Readings (Tick #{latestStep?.metadata.tick ?? 0})
+        <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Instantaneous Telemetry Channel Values (Tick #{latestStep?.metadata.tick ?? 0})
             </span>
             {latestStep?.metadata.tool_replaced && (
-              <span className="text-xs bg-indigo-100 text-indigo-700 font-semibold px-2 py-0.5 rounded">
-                Tool Insert Replaced (Cycle #{latestStep.metadata.tool_cycle})
+              <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-2 py-0.5 rounded">
+                Tool Replaced (Cycle #{latestStep.metadata.tool_cycle})
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3">
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
               <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
-                <Thermometer className="w-3.5 h-3.5" /> Air Temperature
+                <Thermometer className="w-3.5 h-3.5 text-blue-500" /> Air Temp
               </div>
-              <div className="text-lg font-bold text-slate-900 mt-1">
-                {currentReading ? `${currentReading["Air temperature [K]"]} K` : "--"}
+              <div className="text-base font-bold text-slate-900 font-mono mt-1">
+                {currentReading ? `${currentReading["Air temperature [K]"].toFixed(1)} K` : "--"}
               </div>
-              <span className="text-[10px] text-slate-400">Range: 295.3 - 304.5 K</span>
+              <span className="text-[10px] text-slate-400">295.3 - 304.5 K</span>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
               <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
-                <Thermometer className="w-3.5 h-3.5 text-red-500" /> Process Temp
+                <Thermometer className="w-3.5 h-3.5 text-rose-500" /> Process Temp
               </div>
-              <div className="text-lg font-bold text-slate-900 mt-1">
-                {currentReading ? `${currentReading["Process temperature [K]"]} K` : "--"}
+              <div className="text-base font-bold text-slate-900 font-mono mt-1">
+                {currentReading ? `${currentReading["Process temperature [K]"].toFixed(1)} K` : "--"}
               </div>
-              <span className="text-[10px] text-slate-400">Range: 305.7 - 313.8 K</span>
+              <span className="text-[10px] text-slate-400">305.7 - 313.8 K</span>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
               <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
-                <Gauge className="w-3.5 h-3.5 text-blue-500" /> Rotational Speed
+                <Gauge className="w-3.5 h-3.5 text-emerald-500" /> Spindle Speed
               </div>
-              <div className="text-lg font-bold text-slate-900 mt-1">
+              <div className="text-base font-bold text-slate-900 font-mono mt-1">
                 {currentReading ? `${currentReading["Rotational speed [rpm]"]} rpm` : "--"}
               </div>
-              <span className="text-[10px] text-slate-400">Range: 1,168 - 2,886 rpm</span>
+              <span className="text-[10px] text-slate-400">1168 - 2886 rpm</span>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
               <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
                 <Zap className="w-3.5 h-3.5 text-amber-500" /> Torque
               </div>
-              <div className="text-lg font-bold text-slate-900 mt-1">
-                {currentReading ? `${currentReading["Torque [Nm]"]} Nm` : "--"}
+              <div className="text-base font-bold text-slate-900 font-mono mt-1">
+                {currentReading ? `${currentReading["Torque [Nm]"].toFixed(1)} Nm` : "--"}
               </div>
-              <span className="text-[10px] text-slate-400">Range: 3.8 - 76.6 Nm</span>
+              <span className="text-[10px] text-slate-400">3.8 - 76.6 Nm</span>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
               <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
-                <Clock className="w-3.5 h-3.5 text-indigo-500" /> Tool Wear
+                <Wrench className="w-3.5 h-3.5 text-purple-500" /> Tool Wear
               </div>
-              <div className="text-lg font-bold text-slate-900 mt-1">
+              <div className="text-base font-bold text-slate-900 font-mono mt-1">
                 {currentReading ? `${currentReading["Tool wear [min]"]} min` : "--"}
               </div>
-              <span className="text-[10px] text-slate-400">Cycle: #{latestStep?.metadata.tool_cycle ?? 1}</span>
+              <span className="text-[10px] text-slate-400">Cycle #{latestStep?.metadata.tool_cycle ?? 1}</span>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
               <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
-                <Zap className="w-3.5 h-3.5 text-emerald-600" /> Derived Power
+                <Zap className="w-3.5 h-3.5 text-indigo-500" /> Spindle Power
               </div>
-              <div className="text-lg font-bold text-slate-900 mt-1">
+              <div className="text-base font-bold text-slate-900 font-mono mt-1">
                 {currentReading
                   ? `${Math.round(
                       (currentReading["Torque [Nm]"] *
@@ -381,7 +397,7 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
                     )} W`
                   : "--"}
               </div>
-              <span className="text-[10px] text-slate-400">Base load: ~2,860 W</span>
+              <span className="text-[10px] text-slate-400">P = &tau; &times; &omega;</span>
             </div>
           </div>
         </div>
@@ -390,10 +406,13 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
       {/* Real-time Recharts Graphs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Chart 1: Anomaly Score Over Time */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-            Model Estimated Anomaly Score Trend
-          </h4>
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-2">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Model Estimated Anomaly Score Trend
+            </h4>
+            <span className="text-[10px] font-mono text-slate-400">Last 30 Ticks</span>
+          </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={telemetryHistory}>
@@ -421,16 +440,19 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
         </div>
 
         {/* Chart 2: Mechanical Coupling (Torque & Speed) */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-            Mechanical Telemetry (Torque vs Rotational Speed)
-          </h4>
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-2">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Mechanical Coupling (Torque vs Rotational Speed)
+            </h4>
+            <span className="text-[10px] font-mono text-slate-400">Full 3000 RPM Range</span>
+          </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={telemetryHistory}>
                 <XAxis dataKey="tick" stroke="#94a3b8" fontSize={10} />
-                <YAxis yAxisId="left" stroke="#3b82f6" fontSize={10} domain={[1000, 2500]} />
-                <YAxis yAxisId="right" orientation="right" stroke="#f59e0b" fontSize={10} domain={[10, 80]} />
+                <YAxis yAxisId="left" stroke="#3b82f6" fontSize={10} domain={[1000, 3000]} />
+                <YAxis yAxisId="right" orientation="right" stroke="#f59e0b" fontSize={10} domain={[0, 80]} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 10 }} />
                 <Line

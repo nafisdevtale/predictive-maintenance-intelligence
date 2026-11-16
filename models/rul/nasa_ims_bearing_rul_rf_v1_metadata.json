@@ -1,0 +1,33 @@
+{
+  "model_id": "synthetic_bearing_rul_rf_v1",
+  "model_name": "Synthetic Bearing Degradation RUL",
+  "legacy_aliases": [
+    "nasa_ims_bearing_rul_rf_v1"
+  ],
+  "model_track_id": "bearing_rul_estimation",
+  "model_version": "1.0.0",
+  "dataset_id": "synthetic_bearing_degradation_v1",
+  "dataset_version": "1.0.0",
+  "feature_schema_id": "bearing_degradation_features_v1",
+  "feature_names": [
+    "rms_progression_ratio",
+    "peak_to_peak_growth",
+    "kurtosis_trend",
+    "crest_factor_trend",
+    "high_freq_energy_ratio",
+    "window_variation"
+  ],
+  "target_unit": "hours",
+  "evaluation_protocol": "SYNTHETIC_BEARING_DISJOINT_RUN_TO_FAILURE",
+  "validation_metrics": {
+    "held_out_bearing_mae_hours": 57.84,
+    "held_out_bearing_rmse_hours": 82.91,
+    "train_sample_count": 2050,
+    "test_sample_count": 700
+  },
+  "artifact_location": "models/rul/nasa_ims_bearing_rul_rf_v1.joblib",
+  "artifact_checksum": "fbc73c524382e6ee701d91eeba20a4eb2c70250c24f2fca107d7b712ae1e6473",
+  "lifecycle_state": "ACCEPTED_FOR_RESEARCH",
+  "uncertainty_method": "TREE_ENSEMBLE_DISPERSION_UNCALIBRATED",
+  "data_nature": "SIMULATED_PHENOMENOLOGICAL_DEGRADATION"
+}

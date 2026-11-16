@@ -1,7 +1,16 @@
 {
   "selected_model": "Random Forest",
   "selected_pipeline_path": "models/random_forest_pipeline.joblib",
+  "pipeline_sha256": "7d4aae4cca14ce7a71350b972f1ec618e291abdd4d397fd9d432846af40e2882",
   "selected_threshold": 0.31,
+  "warning_threshold_ratio": 0.70,
+  "warning_threshold": 0.217,
+  "status_policy": {
+    "normal_operation": "score < 0.217 (score < 0.70 * decision_threshold)",
+    "attention_advised": "0.217 <= score < 0.310 (heuristic early-warning boundary)",
+    "maintenance_required": "score >= 0.310 (F2-optimal operational cutoff)",
+    "policy_note": "The 0.70 warning multiplier is an operational heuristic for preventative inspection, not a scientifically calibrated probability boundary."
+  },
   "threshold_selection_method": "F2-score maximization on 5-fold out-of-fold training probabilities",
   "random_state": 42,
   "features": [

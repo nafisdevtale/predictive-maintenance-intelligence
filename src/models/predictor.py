@@ -4,6 +4,7 @@ Safely loads the trained Pipeline artifact and metadata, validates incoming tele
 and computes model-estimated anomaly scores and maintenance decision statuses.
 """
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -34,6 +35,8 @@ class ProductionPredictor:
         self.pipeline_path = Path(pipeline_path) if pipeline_path else None
         self.model_name: str = ""
         self.threshold: float = 0.5
+        self.warning_threshold_ratio: float = 0.70
+        self.warning_threshold: float = 0.35
         self.pipeline: Optional[Pipeline] = None
         self.metadata: Dict[str, Any] = {}
 
@@ -65,6 +68,9 @@ class ProductionPredictor:
         except (ValueError, TypeError):
             raise RuntimeError(f"Invalid threshold value '{self.metadata['selected_threshold']}' in metadata.")
 
+        self.warning_threshold_ratio = float(self.metadata.get("warning_threshold_ratio", 0.70))
+        self.warning_threshold = round(self.threshold * self.warning_threshold_ratio, 4)
+
         if self.pipeline_path:
             target_pipe_path = self.pipeline_path
         else:
@@ -89,6 +95,17 @@ class ProductionPredictor:
                 f"Model pipeline artifact not found at '{target_pipe_path}'. "
                 "Ensure models are serialized in models/ directory."
             )
+
+        # Integrity verification: detect file corruption or modification before deserialization
+        expected_sha = self.metadata.get("pipeline_sha256")
+        if expected_sha:
+            computed_sha = hashlib.sha256(target_pipe_path.read_bytes()).hexdigest()
+            if computed_sha.lower() != expected_sha.lower():
+                raise RuntimeError(
+                    f"Model artifact integrity check failed for '{target_pipe_path}'. "
+                    f"Expected SHA-256 '{expected_sha}', but got '{computed_sha}'. "
+                    "The artifact may be corrupted or modified."
+                )
 
         try:
             self.pipeline = joblib.load(target_pipe_path)
@@ -132,6 +149,13 @@ class ProductionPredictor:
             raise ValueError("Torque contains non-positive values.")
         if (df["Tool wear [min]"] < 0).any():
             raise ValueError("Tool wear contains negative values.")
+
+        # AI4I benchmark specific constraint: cutting interface generates friction heat; Process temperature >= Air temperature
+        if (df["Process temperature [K]"] < df["Air temperature [K]"]).any():
+            raise ValueError(
+                "Physical plausibility violation (AI4I benchmark): 'Process temperature [K]' cannot be less than "
+                "'Air temperature [K]' during active milling operations."
+            )
 
     def predict(
         self,
@@ -177,7 +201,7 @@ class ProductionPredictor:
             if label == 1:
                 status = "MAINTENANCE_REQUIRED"
                 risk_level = "HIGH"
-            elif score >= (self.threshold * 0.70):
+            elif score >= self.warning_threshold:
                 status = "ATTENTION_ADVISED"
                 risk_level = "ELEVATED"
             else:
@@ -188,6 +212,8 @@ class ProductionPredictor:
                 {
                     "model_name": self.model_name,
                     "decision_threshold": self.threshold,
+                    "warning_threshold": self.warning_threshold,
+                    "warning_threshold_ratio": self.warning_threshold_ratio,
                     "estimated_anomaly_score": round(score, 4),
                     "predicted_label": label,
                     "status": status,

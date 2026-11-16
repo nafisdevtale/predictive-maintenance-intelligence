@@ -1,0 +1,1610 @@
+recording_id,window_index,class_label,derived_specimen_group,motor_load_hp,rf_oof_pred_prot_a_weighted,lr_oof_pred_prot_a_weighted,hgb_oof_pred_prot_a_weighted
+97,0,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+97,1,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+97,2,Normal,NORMAL_BASELINE,0,Normal,Normal,Normal
+97,3,Normal,NORMAL_BASELINE,0,Normal,Normal,Normal
+97,4,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+97,5,Normal,NORMAL_BASELINE,0,Normal,Normal,Normal
+97,6,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+97,7,Normal,NORMAL_BASELINE,0,Normal,Normal,Normal
+97,8,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+97,9,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+97,10,Normal,NORMAL_BASELINE,0,Normal,Normal,Normal
+97,11,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+97,12,Normal,NORMAL_BASELINE,0,Normal,Normal,Normal
+97,13,Normal,NORMAL_BASELINE,0,Normal,Outer Race,Normal
+98,0,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,1,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,2,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,3,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,4,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,5,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,6,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,7,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,8,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,9,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,10,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,11,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,12,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,13,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,14,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,15,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,16,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,17,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,18,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,19,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,20,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,21,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,22,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,23,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,24,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,25,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,26,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,27,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+98,28,Normal,NORMAL_BASELINE,1,Normal,Normal,Normal
+99,0,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,1,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,2,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,3,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,4,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,5,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,6,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,7,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,8,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,9,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,10,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,11,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,12,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,13,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,14,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,15,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,16,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,17,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,18,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,19,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,20,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,21,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,22,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,23,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,24,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,25,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,26,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,27,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+99,28,Normal,NORMAL_BASELINE,2,Normal,Normal,Normal
+100,0,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,1,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,2,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,3,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,4,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,5,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,6,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,7,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,8,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,9,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,10,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,11,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,12,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,13,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,14,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,15,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,16,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,17,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,18,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,19,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,20,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,21,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,22,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,23,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,24,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,25,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,26,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,27,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+100,28,Normal,NORMAL_BASELINE,3,Normal,Normal,Normal
+105,0,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,1,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,2,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,3,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,4,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,5,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,6,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,7,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,8,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,9,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,10,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,11,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,12,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,13,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,14,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,15,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,16,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,17,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,18,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,19,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,20,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,21,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,22,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,23,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,24,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,25,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,26,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,27,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+105,28,Inner Race,IR_0.007,0,Inner Race,Inner Race,Inner Race
+106,0,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,1,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,2,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,3,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,4,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,5,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,6,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,7,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,8,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,9,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,10,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,11,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,12,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,13,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,14,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,15,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,16,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,17,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,18,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,19,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,20,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,21,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,22,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,23,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,24,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,25,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,26,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,27,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+106,28,Inner Race,IR_0.007,1,Inner Race,Inner Race,Inner Race
+107,0,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,1,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,2,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,3,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,4,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,5,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,6,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,7,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,8,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,9,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,10,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,11,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,12,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,13,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,14,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,15,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,16,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,17,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,18,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,19,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,20,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,21,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,22,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,23,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,24,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,25,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,26,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,27,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+107,28,Inner Race,IR_0.007,2,Inner Race,Inner Race,Inner Race
+108,0,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,1,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,2,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,3,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,4,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,5,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,6,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,7,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,8,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,9,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,10,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,11,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,12,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,13,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,14,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,15,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,16,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,17,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,18,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,19,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,20,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,21,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,22,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,23,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,24,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,25,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,26,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,27,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+108,28,Inner Race,IR_0.007,3,Inner Race,Inner Race,Inner Race
+169,0,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,1,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,2,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,3,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,4,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,5,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,6,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,7,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,8,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,9,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,10,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,11,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,12,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,13,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,14,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,15,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,16,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,17,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,18,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,19,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,20,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,21,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,22,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,23,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,24,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,25,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,26,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,27,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+169,28,Inner Race,IR_0.014,0,Inner Race,Inner Race,Inner Race
+170,0,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,1,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,2,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,3,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,4,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,5,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,6,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,7,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,8,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,9,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,10,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,11,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,12,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,13,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,14,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,15,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,16,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,17,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,18,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,19,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,20,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,21,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,22,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,23,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,24,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,25,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,26,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,27,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+170,28,Inner Race,IR_0.014,1,Inner Race,Inner Race,Inner Race
+171,0,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,1,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,2,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,3,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,4,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,5,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,6,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,7,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,8,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,9,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,10,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,11,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,12,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,13,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,14,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,15,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,16,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,17,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,18,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,19,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,20,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,21,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,22,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,23,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,24,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,25,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,26,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,27,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+171,28,Inner Race,IR_0.014,2,Inner Race,Inner Race,Inner Race
+172,0,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,1,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,2,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,3,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,4,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,5,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,6,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,7,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,8,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,9,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,10,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,11,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,12,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,13,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,14,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,15,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,16,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,17,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,18,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,19,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,20,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,21,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,22,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,23,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,24,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,25,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,26,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,27,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+172,28,Inner Race,IR_0.014,3,Inner Race,Inner Race,Inner Race
+209,0,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,1,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,2,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,3,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,4,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,5,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,6,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,7,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,8,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,9,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,10,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,11,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,12,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,13,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,14,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,15,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,16,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,17,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,18,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,19,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,20,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,21,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,22,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,23,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,24,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,25,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,26,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,27,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+209,28,Inner Race,IR_0.021,0,Inner Race,Inner Race,Inner Race
+210,0,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,1,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,2,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,3,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,4,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,5,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,6,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,7,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,8,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,9,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,10,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,11,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,12,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,13,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,14,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,15,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,16,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,17,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,18,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,19,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,20,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,21,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,22,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,23,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,24,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,25,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,26,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,27,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+210,28,Inner Race,IR_0.021,1,Inner Race,Inner Race,Inner Race
+211,0,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,1,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,2,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,3,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,4,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,5,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,6,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,7,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,8,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,9,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,10,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,11,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,12,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,13,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,14,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,15,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,16,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,17,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,18,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,19,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,20,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,21,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,22,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,23,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,24,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,25,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,26,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,27,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+211,28,Inner Race,IR_0.021,2,Inner Race,Inner Race,Inner Race
+212,0,Inner Race,IR_0.021,3,Inner Race,Inner Race,Outer Race
+212,1,Inner Race,IR_0.021,3,Inner Race,Inner Race,Outer Race
+212,2,Inner Race,IR_0.021,3,Inner Race,Inner Race,Outer Race
+212,3,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,4,Inner Race,IR_0.021,3,Inner Race,Inner Race,Outer Race
+212,5,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,6,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,7,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,8,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,9,Inner Race,IR_0.021,3,Inner Race,Inner Race,Outer Race
+212,10,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,11,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,12,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,13,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,14,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,15,Inner Race,IR_0.021,3,Inner Race,Inner Race,Outer Race
+212,16,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,17,Inner Race,IR_0.021,3,Inner Race,Inner Race,Outer Race
+212,18,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,19,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,20,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,21,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,22,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,23,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,24,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,25,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,26,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,27,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+212,28,Inner Race,IR_0.021,3,Inner Race,Inner Race,Inner Race
+118,0,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,1,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,2,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,3,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,4,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,5,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,6,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,7,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,8,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,9,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,10,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,11,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,12,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,13,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,14,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,15,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,16,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,17,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,18,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,19,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,20,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,21,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,22,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,23,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,24,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,25,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,26,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,27,Ball,BALL_0.007,0,Ball,Ball,Ball
+118,28,Ball,BALL_0.007,0,Ball,Ball,Ball
+119,0,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,1,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,2,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,3,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,4,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,5,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,6,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,7,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,8,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,9,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,10,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,11,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,12,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,13,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,14,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,15,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,16,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,17,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,18,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,19,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,20,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,21,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,22,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,23,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,24,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,25,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,26,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,27,Ball,BALL_0.007,1,Ball,Ball,Ball
+119,28,Ball,BALL_0.007,1,Ball,Ball,Ball
+120,0,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,1,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,2,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,3,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,4,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,5,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,6,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,7,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,8,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,9,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,10,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,11,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,12,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,13,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,14,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,15,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,16,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,17,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,18,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,19,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,20,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,21,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,22,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,23,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,24,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,25,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,26,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,27,Ball,BALL_0.007,2,Ball,Ball,Ball
+120,28,Ball,BALL_0.007,2,Ball,Ball,Ball
+121,0,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,1,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,2,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,3,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,4,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,5,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,6,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,7,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,8,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,9,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,10,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,11,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,12,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,13,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,14,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,15,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,16,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,17,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,18,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,19,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,20,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,21,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,22,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,23,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,24,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,25,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,26,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,27,Ball,BALL_0.007,3,Ball,Ball,Ball
+121,28,Ball,BALL_0.007,3,Ball,Ball,Ball
+185,0,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,1,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,2,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,3,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,4,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,5,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,6,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,7,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,8,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,9,Ball,BALL_0.014,0,Outer Race,Ball,Ball
+185,10,Ball,BALL_0.014,0,Ball,Inner Race,Ball
+185,11,Ball,BALL_0.014,0,Ball,Inner Race,Ball
+185,12,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,13,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,14,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,15,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,16,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,17,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,18,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,19,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,20,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,21,Ball,BALL_0.014,0,Ball,Inner Race,Ball
+185,22,Ball,BALL_0.014,0,Ball,Inner Race,Ball
+185,23,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,24,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,25,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,26,Ball,BALL_0.014,0,Ball,Ball,Ball
+185,27,Ball,BALL_0.014,0,Ball,Inner Race,Ball
+185,28,Ball,BALL_0.014,0,Ball,Ball,Ball
+186,0,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,1,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,2,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,3,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,4,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,5,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,6,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,7,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,8,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,9,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,10,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,11,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,12,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,13,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,14,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,15,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,16,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,17,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,18,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,19,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,20,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,21,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,22,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,23,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,24,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,25,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,26,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,27,Ball,BALL_0.014,1,Ball,Ball,Ball
+186,28,Ball,BALL_0.014,1,Ball,Ball,Ball
+187,0,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,1,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,2,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,3,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,4,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,5,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,6,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,7,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,8,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,9,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,10,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,11,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,12,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,13,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,14,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,15,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,16,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,17,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,18,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,19,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,20,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,21,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,22,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,23,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,24,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,25,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,26,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,27,Ball,BALL_0.014,2,Ball,Ball,Ball
+187,28,Ball,BALL_0.014,2,Ball,Ball,Ball
+188,0,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,1,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,2,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,3,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,4,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,5,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,6,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,7,Ball,BALL_0.014,3,Ball,Inner Race,Ball
+188,8,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,9,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,10,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,11,Ball,BALL_0.014,3,Ball,Inner Race,Ball
+188,12,Ball,BALL_0.014,3,Ball,Inner Race,Ball
+188,13,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,14,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,15,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,16,Ball,BALL_0.014,3,Ball,Inner Race,Ball
+188,17,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,18,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,19,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,20,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,21,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,22,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,23,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,24,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,25,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,26,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,27,Ball,BALL_0.014,3,Ball,Ball,Ball
+188,28,Ball,BALL_0.014,3,Outer Race,Ball,Outer Race
+222,0,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,1,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,2,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,3,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,4,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,5,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,6,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,7,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,8,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,9,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,10,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,11,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,12,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,13,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,14,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,15,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,16,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,17,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,18,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,19,Ball,BALL_0.021,0,Ball,Outer Race,Ball
+222,20,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,21,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,22,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,23,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,24,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,25,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,26,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,27,Ball,BALL_0.021,0,Ball,Ball,Ball
+222,28,Ball,BALL_0.021,0,Ball,Ball,Ball
+223,0,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,1,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,2,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,3,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,4,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,5,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,6,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,7,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,8,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,9,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,10,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,11,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,12,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,13,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,14,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,15,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,16,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,17,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,18,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,19,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,20,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,21,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,22,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,23,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,24,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,25,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,26,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,27,Ball,BALL_0.021,1,Ball,Ball,Ball
+223,28,Ball,BALL_0.021,1,Ball,Ball,Ball
+224,0,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,1,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,2,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,3,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,4,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,5,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,6,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,7,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,8,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,9,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,10,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,11,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,12,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,13,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,14,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,15,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,16,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,17,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,18,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,19,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,20,Ball,BALL_0.021,2,Ball,Ball,Outer Race
+224,21,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,22,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,23,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,24,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,25,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,26,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,27,Ball,BALL_0.021,2,Ball,Ball,Ball
+224,28,Ball,BALL_0.021,2,Ball,Ball,Ball
+225,0,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,1,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,2,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,3,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,4,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,5,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,6,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,7,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,8,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,9,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,10,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,11,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,12,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,13,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,14,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,15,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,16,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,17,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,18,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,19,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,20,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,21,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,22,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,23,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,24,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,25,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,26,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,27,Ball,BALL_0.021,3,Ball,Ball,Ball
+225,28,Ball,BALL_0.021,3,Ball,Ball,Ball
+130,0,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,1,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,2,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,3,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,4,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,5,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,6,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,7,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,8,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,9,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,10,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,11,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,12,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,13,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,14,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,15,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,16,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,17,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,18,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,19,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,20,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,21,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,22,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,23,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,24,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,25,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,26,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,27,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+130,28,Outer Race,OR_0.007_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+131,0,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,1,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,2,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,3,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,4,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,5,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,6,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,7,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,8,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,9,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,10,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,11,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,12,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,13,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,14,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,15,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,16,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,17,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,18,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,19,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,20,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,21,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,22,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,23,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,24,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,25,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,26,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,27,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+131,28,Outer Race,OR_0.007_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+132,0,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,1,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,2,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,3,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,4,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,5,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,6,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,7,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,8,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,9,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,10,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,11,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,12,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,13,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,14,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,15,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,16,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,17,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,18,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,19,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,20,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,21,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,22,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,23,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,24,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,25,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,26,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,27,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+132,28,Outer Race,OR_0.007_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+133,0,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,1,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,2,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,3,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,4,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,5,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,6,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,7,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,8,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,9,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,10,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,11,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,12,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,13,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,14,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,15,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,16,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,17,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,18,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,19,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,20,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,21,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,22,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,23,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,24,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,25,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,26,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,27,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+133,28,Outer Race,OR_0.007_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+144,0,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,1,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,2,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,3,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,4,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,5,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,6,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,7,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,8,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,9,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,10,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,11,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,12,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,13,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,14,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,15,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,16,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,17,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,18,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,19,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,20,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,21,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,22,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,23,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,24,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,25,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,26,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,27,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+144,28,Outer Race,OR_0.007_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+145,0,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,1,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,2,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,3,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,4,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,5,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,6,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,7,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,8,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,9,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,10,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,11,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,12,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,13,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,14,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,15,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,16,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,17,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,18,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,19,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,20,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,21,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,22,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,23,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,24,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,25,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,26,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,27,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+145,28,Outer Race,OR_0.007_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+146,0,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,1,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,2,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,3,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,4,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,5,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,6,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,7,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,8,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,9,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,10,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,11,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,12,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,13,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,14,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,15,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,16,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,17,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,18,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,19,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,20,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,21,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,22,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,23,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,24,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,25,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,26,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,27,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+146,28,Outer Race,OR_0.007_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+147,0,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,1,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,2,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,3,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,4,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,5,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,6,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,7,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,8,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,9,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,10,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,11,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,12,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,13,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,14,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,15,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,16,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,17,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,18,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,19,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,20,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,21,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,22,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,23,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,24,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,25,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,26,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,27,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+147,28,Outer Race,OR_0.007_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+156,0,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,1,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,2,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,3,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,4,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,5,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,6,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,7,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,8,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,9,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,10,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,11,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,12,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,13,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,14,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,15,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,16,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,17,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,18,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,19,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,20,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,21,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,22,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,23,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,24,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,25,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,26,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Ball,Outer Race
+156,27,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+156,28,Outer Race,OR_0.007_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+158,0,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,1,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,2,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,3,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,4,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,5,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,6,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,7,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,8,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,9,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,10,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,11,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,12,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,13,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,14,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,15,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,16,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,17,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,18,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,19,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,20,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,21,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,22,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Ball,Outer Race
+158,23,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,24,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,25,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,26,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,27,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+158,28,Outer Race,OR_0.007_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+159,0,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,1,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,2,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,3,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,4,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,5,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,6,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,7,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,8,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,9,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,10,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,11,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,12,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,13,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,14,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,15,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,16,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,17,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,18,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,19,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,20,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,21,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,22,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,23,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,24,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,25,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,26,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,27,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+159,28,Outer Race,OR_0.007_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+160,0,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,1,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,2,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,3,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,4,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,5,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,6,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,7,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,8,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,9,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,10,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,11,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,12,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,13,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,14,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,15,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,16,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,17,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,18,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,19,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,20,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,21,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,22,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,23,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,24,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,25,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,26,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,27,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+160,28,Outer Race,OR_0.007_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+197,0,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,1,Outer Race,OR_0.014_Centered @ 6:00,0,Ball,Outer Race,Outer Race
+197,2,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,3,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,4,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,5,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,6,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,7,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,8,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,9,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,10,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,11,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,12,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,13,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,14,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,15,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,16,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,17,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,18,Outer Race,OR_0.014_Centered @ 6:00,0,Ball,Outer Race,Outer Race
+197,19,Outer Race,OR_0.014_Centered @ 6:00,0,Ball,Outer Race,Outer Race
+197,20,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,21,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,22,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,23,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,24,Outer Race,OR_0.014_Centered @ 6:00,0,Ball,Outer Race,Outer Race
+197,25,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,26,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,27,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+197,28,Outer Race,OR_0.014_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+198,0,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Normal,Outer Race
+198,1,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,2,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,3,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,4,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,5,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,6,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,7,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,8,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,9,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,10,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,11,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,12,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,13,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,14,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,15,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,16,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,17,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,18,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,19,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,20,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,21,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,22,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,23,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,24,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,25,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,26,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,27,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+198,28,Outer Race,OR_0.014_Centered @ 6:00,1,Outer Race,Ball,Outer Race
+199,0,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,1,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Ball,Outer Race
+199,2,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,3,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Ball,Outer Race
+199,4,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,5,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,6,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,7,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,8,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,9,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,10,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Ball,Outer Race
+199,11,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,12,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,13,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,14,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Ball,Outer Race
+199,15,Outer Race,OR_0.014_Centered @ 6:00,2,Ball,Ball,Ball
+199,16,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Ball,Outer Race
+199,17,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,18,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,19,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,20,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Ball,Outer Race
+199,21,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,22,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,23,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,24,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,25,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,26,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,27,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+199,28,Outer Race,OR_0.014_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+200,0,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Ball,Outer Race
+200,1,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,2,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Ball,Outer Race
+200,3,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Ball,Outer Race
+200,4,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,5,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,6,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,7,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,8,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,9,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,10,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,11,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,12,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,13,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,14,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,15,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Ball,Outer Race
+200,16,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,17,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Ball,Outer Race
+200,18,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,19,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,20,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,21,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,22,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,23,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Ball,Outer Race
+200,24,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,25,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+200,26,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,27,Outer Race,OR_0.014_Centered @ 6:00,3,Ball,Ball,Ball
+200,28,Outer Race,OR_0.014_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+234,0,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,1,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,2,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,3,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,4,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,5,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,6,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,7,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,8,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,9,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,10,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,11,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,12,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,13,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,14,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,15,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,16,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,17,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,18,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,19,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,20,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,21,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,22,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,23,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,24,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,25,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,26,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,27,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+234,28,Outer Race,OR_0.021_Centered @ 6:00,0,Outer Race,Outer Race,Outer Race
+235,0,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,1,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,2,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,3,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,4,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,5,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,6,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,7,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,8,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,9,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,10,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,11,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,12,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,13,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,14,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,15,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,16,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,17,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,18,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,19,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,20,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,21,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,22,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,23,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,24,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,25,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,26,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,27,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+235,28,Outer Race,OR_0.021_Centered @ 6:00,1,Outer Race,Outer Race,Outer Race
+236,0,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,1,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,2,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,3,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,4,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,5,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,6,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,7,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,8,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,9,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,10,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,11,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,12,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,13,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,14,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,15,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,16,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,17,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,18,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,19,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,20,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,21,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,22,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,23,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,24,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,25,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,26,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,27,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+236,28,Outer Race,OR_0.021_Centered @ 6:00,2,Outer Race,Outer Race,Outer Race
+237,0,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,1,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,2,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,3,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,4,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,5,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,6,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,7,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,8,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,9,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,10,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,11,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,12,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,13,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,14,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,15,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,16,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,17,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,18,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,19,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,20,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,21,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,22,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,23,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,24,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,25,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,26,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,27,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+237,28,Outer Race,OR_0.021_Centered @ 6:00,3,Outer Race,Outer Race,Outer Race
+246,0,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,1,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,2,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,3,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,4,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,5,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,6,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,7,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,8,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,9,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,10,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,11,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,12,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,13,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,14,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,15,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,16,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,17,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,18,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,19,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,20,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,21,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,22,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,23,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,24,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,25,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,26,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,27,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+246,28,Outer Race,OR_0.021_Orthogonal @ 3:00,0,Outer Race,Outer Race,Outer Race
+247,0,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,1,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,2,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,3,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,4,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,5,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,6,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,7,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,8,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,9,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,10,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,11,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,12,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,13,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,14,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,15,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,16,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,17,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,18,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,19,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,20,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,21,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,22,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,23,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,24,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,25,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,26,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,27,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+247,28,Outer Race,OR_0.021_Orthogonal @ 3:00,1,Outer Race,Outer Race,Outer Race
+248,0,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,1,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,2,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,3,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,4,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,5,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,6,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,7,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,8,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,9,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,10,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,11,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,12,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,13,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,14,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,15,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,16,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,17,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,18,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,19,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,20,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,21,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,22,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,23,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Ball,Outer Race
+248,24,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Ball,Outer Race
+248,25,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,26,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,27,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+248,28,Outer Race,OR_0.021_Orthogonal @ 3:00,2,Outer Race,Outer Race,Outer Race
+249,0,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,1,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,2,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,3,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,4,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,5,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,6,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,7,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,8,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,9,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,10,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,11,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,12,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,13,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,14,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,15,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,16,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,17,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,18,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,19,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,20,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,21,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,22,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,23,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,24,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,25,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,26,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,27,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+249,28,Outer Race,OR_0.021_Orthogonal @ 3:00,3,Outer Race,Outer Race,Outer Race
+258,0,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,1,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,2,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,3,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,4,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,5,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,6,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,7,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,8,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,9,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,10,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,11,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,12,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,13,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,14,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,15,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,16,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,17,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,18,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,19,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,20,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,21,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,22,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,23,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,24,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,25,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,26,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,27,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+258,28,Outer Race,OR_0.021_Opposite @ 12:00,0,Outer Race,Outer Race,Outer Race
+259,0,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,1,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,2,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,3,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,4,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,5,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,6,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,7,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,8,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,9,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,10,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,11,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,12,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,13,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,14,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,15,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,16,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,17,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,18,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,19,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,20,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,21,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,22,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,23,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,24,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,25,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,26,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,27,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+259,28,Outer Race,OR_0.021_Opposite @ 12:00,1,Outer Race,Outer Race,Outer Race
+260,0,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,1,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,2,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,3,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,4,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,5,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,6,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,7,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,8,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,9,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,10,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,11,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,12,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,13,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,14,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,15,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,16,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,17,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,18,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,19,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,20,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,21,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,22,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,23,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,24,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,25,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,26,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,27,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+260,28,Outer Race,OR_0.021_Opposite @ 12:00,2,Outer Race,Outer Race,Outer Race
+261,0,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,1,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,2,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,3,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,4,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,5,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,6,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,7,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,8,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,9,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,10,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,11,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,12,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,13,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,14,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,15,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,16,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,17,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,18,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,19,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,20,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,21,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,22,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,23,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,24,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,25,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,26,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,27,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race
+261,28,Outer Race,OR_0.021_Opposite @ 12:00,3,Outer Race,Outer Race,Outer Race

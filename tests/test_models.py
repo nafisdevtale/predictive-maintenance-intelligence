@@ -140,6 +140,7 @@ def test_calculate_classification_metrics_properties():
     assert 0.0 <= metrics["balanced_accuracy"] <= 1.0
     assert 0.0 <= metrics["average_precision_pr_auc"] <= 1.0
     assert 0.0 <= metrics["roc_auc"] <= 1.0
+    assert 0.0 <= metrics["brier_score"] <= 1.0
 
     cm = metrics["confusion_matrix"]
     total = cm["true_negatives"] + cm["false_positives"] + cm["false_negatives"] + cm["true_positives"]

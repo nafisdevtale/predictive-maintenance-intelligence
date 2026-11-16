@@ -1,45 +1,37 @@
 import React from "react";
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertCircle, ShieldAlert, RefreshCw } from "lucide-react";
 
-export function EducationalDisclaimerBanner() {
+export function CompactSafetyDisclosure() {
   return (
-    <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm mb-6">
-      <div className="flex items-start space-x-3">
-        <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-        <div className="text-xs md:text-sm text-amber-800 leading-relaxed">
-          <span className="font-semibold uppercase tracking-wide">Academic & Educational Disclaimer:</span>{" "}
-          This system is an academic machine learning decision-support demonstration trained on the synthetic{" "}
-          <strong>UCI AI4I 2020 Predictive Maintenance benchmark</strong>. All telemetries, simulator readings, and
-          anomaly scores are educational statistical estimates and must <strong>never</strong> be used as
-          safety-critical diagnostic controls or physical shutdown mechanisms in real-world machinery.
-        </div>
+    <div className="bg-slate-100 border border-slate-200 px-3.5 py-1.5 rounded-lg flex items-center justify-between text-xs text-slate-600 gap-3">
+      <div className="flex items-center gap-2">
+        <ShieldAlert className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+        <span>
+          <strong className="font-semibold text-slate-700">Safety Notice:</strong> Anomaly scores and risk indicators are benchmark-derived decision-support estimates. All maintenance decisions must be verified by certified personnel.
+        </span>
       </div>
+      <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded whitespace-nowrap hidden sm:inline-block">
+        ISO / AI4I Benchmark
+      </span>
     </div>
   );
 }
 
-export function ApiDisconnectedBanner({ onRetry }: { onRetry: () => void }) {
+export function ApiDisconnectedAlert({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm mb-6">
-      <div className="flex items-start justify-between">
-        <div className="flex items-start space-x-3">
-          <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-          <div className="text-sm text-red-800">
-            <span className="font-semibold">FastAPI Backend Disconnected:</span> Unable to connect to the prediction
-            server at <code className="bg-red-100 px-1 py-0.5 rounded text-xs">NEXT_PUBLIC_API_BASE_URL</code>.
-            Ensure the FastAPI server is running locally:
-            <pre className="mt-2 bg-slate-900 text-slate-100 p-2 rounded text-xs font-mono">
-              .venv/bin/uvicorn app:app --port 8000 --reload
-            </pre>
-          </div>
-        </div>
-        <button
-          onClick={onRetry}
-          className="ml-4 px-3 py-1.5 text-xs font-medium bg-red-600 text-white rounded hover:bg-red-700 transition"
-        >
-          Retry Connection
-        </button>
+    <div className="bg-rose-50 border border-rose-200 p-3 rounded-lg text-xs text-rose-800 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-2">
+        <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+        <span>
+          <strong className="font-semibold">Backend Offline:</strong> Unable to connect to the predictive intelligence service. Sensor inference and live simulator endpoints are currently unreachable.
+        </span>
       </div>
+      <button
+        onClick={onRetry}
+        className="flex items-center gap-1.5 px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded font-medium text-xs transition flex-shrink-0"
+      >
+        <RefreshCw className="w-3 h-3" /> Reconnect
+      </button>
     </div>
   );
 }

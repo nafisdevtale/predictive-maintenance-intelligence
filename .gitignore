@@ -9,10 +9,25 @@ __pycache__/
 *$py.class
 .pytest_cache/
 
-# Raw dataset downloads (keep raw CSV out of Git; API and models use precomputed metrics & serializations)
+# Raw dataset downloads and local processed data (keep raw MAT/time-series files out of Git)
 data/*.csv
 data/*.zip
+data/*.mat
+data/**/*.mat
+data/raw/
+data/processed/
+data/cwru/
 !data/README.md
+
+# SQLite databases and WAL journal files (runtime operational and test databases)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/*.db
+data/*.db-shm
+data/*.db-wal
 
 # Local environment files (Never commit secrets)
 .env

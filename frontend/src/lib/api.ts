@@ -231,3 +231,498 @@ export async function stepSimulator(state: any): Promise<SimulatorStepResult> {
   });
   return handleResponse<SimulatorStepResult>(res);
 }
+
+// -------------------------------------------------------------
+// V2 Multi-Dataset Platform Types & Functions (Stage 3D)
+// -------------------------------------------------------------
+
+export interface V2TrackInfo {
+  dataset_id: string;
+  model_track_id: string;
+  name: string;
+  status: "ACCEPTED_FOR_PRODUCTION" | "ACCEPTED_RESEARCH" | "EXPERIMENTAL" | "PLANNED_CANDIDATE";
+  default_task_id: string;
+  supported_tasks: string[];
+  feature_schema_id: string;
+  feature_count: number;
+  research_only: boolean;
+  research_inference_enabled?: boolean;
+}
+
+export interface V2ConfigResponse {
+  service: string;
+  version: string;
+  research_gating: {
+    cwru_research_enabled: boolean;
+    status: string;
+    notice: string;
+  };
+  supported_tracks: V2TrackInfo[];
+}
+
+export interface V2DatasetRecord {
+  dataset_id: string;
+  dataset_name: string;
+  source: string;
+  dataset_version: string;
+  licence: string;
+  commercial_usage_status: string;
+  data_format: string;
+  description: string;
+  supported_task_ids: string[];
+  associated_feature_schema_ids: string[];
+  provenance: string;
+  availability_status: string;
+}
+
+export interface V2ModelRecord {
+  model_id: string;
+  model_track_id: string;
+  dataset_id: string;
+  task_id: string;
+  task_type: string;
+  model_family: string;
+  model_version: string;
+  feature_schema_id: string;
+  feature_schema_version: string;
+  preprocessing_version: string;
+  target_definition: string;
+  class_mapping: (string | number)[];
+  training_configuration: Record<string, any>;
+  training_dataset_version: string;
+  validation_protocols: string[];
+  validation_metrics: Record<string, any>;
+  calibration_status: string;
+  artifact_location: string;
+  artifact_checksum: string;
+  acceptance_status: string;
+  known_limitations: string[];
+  created_at: string;
+}
+
+export interface V2SchemaRecord {
+  feature_schema_id: string;
+  schema_version: string;
+  dataset_id: string;
+  feature_names: string[];
+  feature_order: string[];
+  feature_types: Record<string, string>;
+  feature_units: Record<string, string>;
+  required_features: string[];
+  missing_value_policy: string;
+  preprocessing_version: string;
+  description: string;
+}
+
+export interface V2PredictionRequest {
+  dataset_id: string;
+  task_id: string;
+  model_track_id?: string;
+  model_id?: string;
+  model_version?: string;
+  feature_schema_id?: string;
+  feature_schema_version?: string;
+  preprocessing_version?: string;
+  records: Record<string, any> | Record<string, any>[] | number[][];
+}
+
+export interface V2PredictionItem {
+  prediction_id: string;
+  dataset_id: string;
+  model_track_id: string;
+  model_id: string;
+  model_version: string;
+  task_id: string;
+  task_type: string;
+  feature_schema_id: string;
+  feature_schema_version: string;
+  preprocessing_version: string;
+  predicted_class: string | number;
+  class_scores: Record<string, number>;
+  probability_status: string;
+  prediction_timestamp: string;
+  warnings: string[];
+  provenance: Record<string, any>;
+  details: Record<string, any>;
+}
+
+export interface V2PredictionResponse {
+  status: string;
+  dataset_id: string;
+  task_id: string;
+  model_id: string;
+  model_version: string;
+  sample_count: number;
+  probability_status: string;
+  predictions: V2PredictionItem[];
+  warnings: string[];
+  audit_id?: string;
+  timestamp?: string;
+}
+
+export interface V2AuditRecord {
+  request_id: string;
+  timestamp: string;
+  dataset_id: string;
+  model_id: string;
+  model_version: string;
+  feature_schema_id: string;
+  sample_count: number;
+  validation_status: string;
+  warnings: string[];
+  prediction_ids: string[];
+}
+
+export interface CWRU16Features {
+  de_rms: number;
+  de_peak_to_peak: number;
+  de_kurtosis: number;
+  de_skewness: number;
+  de_crest_factor: number;
+  de_shape_factor: number;
+  de_impulse_factor: number;
+  de_margin_factor: number;
+  spectral_centroid: number;
+  spectral_spread: number;
+  resonance_band_magnitude_kurtosis: number;
+  bpfo_envelope_power: number;
+  bpfi_envelope_power: number;
+  two_bsf_envelope_power: number;
+  shaft_harmonics_ratio: number;
+  high_freq_resonance_ratio: number;
+}
+
+export async function fetchV2PlatformConfig(): Promise<V2ConfigResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/config`, { cache: "no-store" });
+  return handleResponse<V2ConfigResponse>(res);
+}
+
+export async function fetchV2Datasets(): Promise<{ datasets: V2DatasetRecord[] }> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/datasets`, { cache: "no-store" });
+  return handleResponse<{ datasets: V2DatasetRecord[] }>(res);
+}
+
+export async function fetchV2Models(): Promise<{ models: V2ModelRecord[] }> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/models`, { cache: "no-store" });
+  return handleResponse<{ models: V2ModelRecord[] }>(res);
+}
+
+export async function fetchV2Schemas(): Promise<{ schemas: V2SchemaRecord[] }> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/schemas`, { cache: "no-store" });
+  return handleResponse<{ schemas: V2SchemaRecord[] }>(res);
+}
+
+export async function fetchV2AuditTrail(): Promise<{ audit_records: V2AuditRecord[] }> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/audit`, { cache: "no-store" });
+  return handleResponse<{ audit_records: V2AuditRecord[] }>(res);
+}
+
+export async function predictV2(req: V2PredictionRequest): Promise<V2PredictionResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/predict`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req),
+  });
+  return handleResponse<V2PredictionResponse>(res);
+}
+
+// -------------------------------------------------------------
+// Stage 4: Telemetry, Diagnostics, RUL & Security API Contracts
+// -------------------------------------------------------------
+
+export interface TelemetryAsset {
+  asset_id: string;
+  asset_name: string;
+  asset_type: string;
+  location: string;
+  operating_status: string;
+  metadata: Record<string, any>;
+  created_at: string;
+}
+
+export interface TelemetrySensor {
+  sensor_id: string;
+  asset_id: string;
+  sensor_name: string;
+  sensor_type: string;
+  measurement_type: string;
+  measurement_unit: string;
+  nominal_sampling_rate_hz: number;
+  enabled: boolean;
+}
+
+export interface OperationalFeatures {
+  feature_id: string;
+  asset_id: string;
+  sensor_id: string;
+  window_id: string;
+  rms_g: number;
+  mean_abs_g: number;
+  peak_abs_g: number;
+  peak_to_peak_g: number;
+  skewness: number;
+  pearson_kurtosis: number;
+  crest_factor: number;
+  shape_factor: number;
+  impulse_factor: number;
+  dominant_frequency_hz: number;
+  spectral_centroid_hz: number;
+  spectral_spread_hz: number;
+  source_type: string;
+  timestamp: string;
+}
+
+export interface AssetTelemetrySummary {
+  asset_id: string;
+  asset_name: string;
+  operating_status: string;
+  latest_feature: OperationalFeatures | null;
+  latest_window: {
+    window_id: string;
+    sample_count: number;
+    sample_rate_hz: number;
+    samples_preview: number[];
+  } | null;
+  sensor_readings: Record<string, any>;
+  data_quality: {
+    total_quality_events: number;
+    active_monitored_sensors: number;
+    metrics: Record<string, number>;
+  };
+}
+
+export interface DiagnosticSummary {
+  asset_id: string;
+  current_anomaly_level: string;
+  latest_anomaly_score: number;
+  top_anomaly_features: Array<{
+    feature_name: string;
+    current_value: number;
+    baseline_median: number;
+    z_score: number;
+    direction: string;
+  }>;
+  active_alerts_count: number;
+  active_alerts: Array<AlertRecord>;
+  trend_rms_g: number;
+  trend_crest_factor: number;
+  operating_condition_summary: string;
+  timestamp: string;
+}
+
+export interface AlertRecord {
+  alert_id: string;
+  asset_id: string;
+  sensor_id?: string;
+  severity: string;
+  status: string;
+  title: string;
+  description: string;
+  created_at: string;
+  acknowledged_by?: string;
+  resolution_notes?: string;
+}
+
+export interface ModelExplanation {
+  model_id: string;
+  model_track: string;
+  target_class_or_output: string;
+  base_value: number;
+  feature_attributions: Array<{
+    feature_name: string;
+    attribution_value: number;
+    effect: string;
+    abs_impact: number;
+  }>;
+  summary: string;
+  disclaimer: string;
+}
+
+export interface RULPredictionResult {
+  prediction_id: string;
+  asset_id: string;
+  model_id: string;
+  model_track_id: string;
+  predicted_rul_hours: number;
+  prediction_interval_hours: [number, number];
+  unit: string;
+  degradation_stage: "HEALTHY" | "STEADY_DEGRADATION" | "ACCELERATED_WEAR" | "CRITICAL_REPLACEMENT_DUE";
+  health_index: number;
+  uncertainty_status: string;
+  data_quality_status: string;
+  timestamp: string;
+  warnings: string[];
+}
+
+export interface DegradationTrajectoryPoint {
+  operating_hours: number;
+  true_rul_hours?: number;
+  predicted_rul_hours: number;
+  prediction_interval_hours: [number, number];
+  health_index: number;
+  rms_progression_ratio: number;
+  degradation_stage: string;
+}
+
+export interface AuthUser {
+  user_id: string;
+  username: string;
+  email: string;
+  role: "ADMIN" | "MAINTAINER" | "OPERATOR" | "VIEWER";
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  expires_in_seconds: number;
+  user: AuthUser;
+}
+
+// -------------------------------------------------------------
+// API Service Methods
+// -------------------------------------------------------------
+
+export async function fetchTelemetryAssets(): Promise<TelemetryAsset[]> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/assets`, { cache: "no-store" });
+  return handleResponse<TelemetryAsset[]>(res);
+}
+
+export async function fetchAssetTelemetry(assetId: string): Promise<AssetTelemetrySummary> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/assets/${encodeURIComponent(assetId)}/telemetry`, {
+    cache: "no-store",
+  });
+  return handleResponse<AssetTelemetrySummary>(res);
+}
+
+export async function triggerTelemetrySimulation(condition?: string): Promise<any> {
+  const query = condition ? `?condition=${encodeURIComponent(condition)}` : "";
+  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/simulate${query}`, {
+    method: "POST",
+  });
+  return handleResponse<any>(res);
+}
+
+export async function fetchTelemetryHealth(): Promise<any> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/health`, { cache: "no-store" });
+  return handleResponse<any>(res);
+}
+
+export async function fetchAssetDiagnosticSummary(assetId: string): Promise<DiagnosticSummary> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/assets/${encodeURIComponent(assetId)}/summary`, {
+    cache: "no-store",
+  });
+  return handleResponse<DiagnosticSummary>(res);
+}
+
+export async function fetchConditionTrends(assetId: string, limit = 50): Promise<{ asset_id: string; trends: any[] }> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/v2/diagnostics/assets/${encodeURIComponent(assetId)}/trends?limit=${limit}`,
+    { cache: "no-store" }
+  );
+  return handleResponse<{ asset_id: string; trends: any[] }>(res);
+}
+
+export async function fetchAlerts(assetId?: string, statusFilter?: string): Promise<AlertRecord[]> {
+  let url = `${API_BASE_URL}/api/v2/diagnostics/alerts?`;
+  if (assetId) url += `asset_id=${encodeURIComponent(assetId)}&`;
+  if (statusFilter) url += `status_filter=${encodeURIComponent(statusFilter)}&`;
+  const res = await fetch(url, { cache: "no-store" });
+  return handleResponse<AlertRecord[]>(res);
+}
+
+export async function acknowledgeAlert(alertId: string, acknowledgedBy = "Operator"): Promise<AlertRecord> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/alerts/${encodeURIComponent(alertId)}/acknowledge`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ acknowledged_by: acknowledgedBy }),
+  });
+  return handleResponse<AlertRecord>(res);
+}
+
+export async function resolveAlert(alertId: string, resolvedBy = "Maintainer", notes = ""): Promise<AlertRecord> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/alerts/${encodeURIComponent(alertId)}/resolve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ resolved_by: resolvedBy, resolution_notes: notes }),
+  });
+  return handleResponse<AlertRecord>(res);
+}
+
+export async function explainAi4i(inputData: Record<string, any>): Promise<ModelExplanation> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/explain/ai4i`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(inputData),
+  });
+  return handleResponse<ModelExplanation>(res);
+}
+
+export async function explainCwru(
+  featuresDict: CWRU16Features | Record<string, number>,
+  modelId = "cwru_bearing_fault_4class_rf_v1"
+): Promise<ModelExplanation> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/v2/diagnostics/explain/cwru?model_id=${encodeURIComponent(modelId)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(featuresDict),
+    }
+  );
+  return handleResponse<ModelExplanation>(res);
+}
+
+export async function predictRUL(
+  assetId: string,
+  features?: Record<string, number>,
+  bearingId = "B1"
+): Promise<RULPredictionResult> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/rul/predict`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ asset_id: assetId, bearing_id: bearingId, features }),
+  });
+  return handleResponse<RULPredictionResult>(res);
+}
+
+export async function fetchRULTrajectory(
+  assetId: string,
+  totalHours = 700,
+  points = 40
+): Promise<{ status: string; asset_id: string; total_operating_hours: number; trajectory: DegradationTrajectoryPoint[] }> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/v2/rul/trajectory/${encodeURIComponent(assetId)}?total_hours=${totalHours}&points=${points}`,
+    { cache: "no-store" }
+  );
+  return handleResponse<{ status: string; asset_id: string; total_operating_hours: number; trajectory: DegradationTrajectoryPoint[] }>(res);
+}
+
+export async function fetchRULBenchmarks(): Promise<any> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/rul/benchmarks`, { cache: "no-store" });
+  return handleResponse<any>(res);
+}
+
+export async function loginUser(username: string, password: string): Promise<LoginResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  return handleResponse<LoginResponse>(res);
+}
+
+export async function fetchCurrentUser(token: string): Promise<any> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return handleResponse<any>(res);
+}
+
+export async function logoutUser(token: string): Promise<any> {
+  const res = await fetch(`${API_BASE_URL}/api/v2/auth/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return handleResponse<any>(res);
+}
+
