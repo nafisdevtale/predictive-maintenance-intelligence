@@ -133,6 +133,7 @@ def logout(
 @auth_router.post("/users", status_code=status.HTTP_201_CREATED)
 def create_user(
     req: CreateUserRequest,
+    request: Request,
     current_user: Dict[str, Any] = Depends(require_role(UserRole.ADMIN)),
 ) -> Dict[str, Any]:
     """Creates a new system user. Requires ADMIN role and NIST SP 800-63B password compliance."""
@@ -160,6 +161,18 @@ def create_user(
         password_hash=pwd_hash,
         salt=salt,
         role=req.role.value,
+    )
+
+    client_ip = request.client.host if request.client else "unknown"
+    AuditRepository().record(
+        request_id=f"user_create_{uuid.uuid4().hex[:8]}",
+        action="USER_CREATED",
+        resource_type="user",
+        resource_id=user_id,
+        user_id=current_user.get("sub"),
+        client_ip=client_ip,
+        status_code=201,
+        details={"username": req.username, "email": req.email, "role": req.role.value},
     )
 
     return {
