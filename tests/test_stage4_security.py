@@ -11,6 +11,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from app import app
+from tests.auth_helpers import get_auth_headers
 from src.security.auth import (
     UserRole,
     create_access_token,
@@ -229,8 +230,11 @@ def test_api_health_probes_and_metrics(client):
     assert "database" in ready_res.json()["checks"]
     assert "model_registry" in ready_res.json()["checks"]
 
-    # Metrics endpoint
-    metrics_res = client.get("/api/v2/metrics")
+    # Metrics endpoint requires MAINTAINER/ADMIN authorization (Stage 5B.1)
+    unauth_metrics_res = client.get("/api/v2/metrics")
+    assert unauth_metrics_res.status_code == 401
+
+    metrics_res = client.get("/api/v2/metrics", headers=get_auth_headers("MAINTAINER"))
     assert metrics_res.status_code == 200
     m_data = metrics_res.json()
     assert "system" in m_data
