@@ -6,8 +6,9 @@ Uses FastAPI TestClient to test health, overview, metrics, statistics, predictio
 import pytest
 from fastapi.testclient import TestClient
 from app import app
+from tests.auth_helpers import get_auth_headers
 
-client = TestClient(app)
+client = TestClient(app, headers=get_auth_headers("ADMIN"))
 
 
 def test_root_endpoint():
