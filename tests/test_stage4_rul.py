@@ -9,6 +9,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from app import app
+from tests.auth_helpers import get_auth_headers
 from src.rul.dataset import generate_bearing_run_to_failure_trajectory, get_bearing_disjoint_rul_dataset
 from src.rul.models import DegradationStage, RULPredictionResult
 from src.rul.pipeline import BearingRULPredictor, DEGRADATION_FEATURE_KEYS
@@ -16,7 +17,7 @@ from src.rul.pipeline import BearingRULPredictor, DEGRADATION_FEATURE_KEYS
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    return TestClient(app, headers=get_auth_headers("ADMIN"))
 
 
 # -------------------------------------------------------------
