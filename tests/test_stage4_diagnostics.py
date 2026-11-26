@@ -9,6 +9,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from app import app
+from tests.auth_helpers import get_auth_headers
 from src.diagnostics.alerts import AlertManager
 from src.diagnostics.anomaly import AnomalyDetector
 from src.diagnostics.explainability import explain_ai4i_prediction, explain_cwru_prediction
@@ -18,7 +19,7 @@ from src.telemetry.models import OperationalFeatureRecord, TelemetrySourceType
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    return TestClient(app, headers=get_auth_headers("ADMIN"))
 
 
 # -------------------------------------------------------------
