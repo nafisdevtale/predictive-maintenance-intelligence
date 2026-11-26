@@ -14,11 +14,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import app
+from tests.auth_helpers import get_auth_headers
 
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    return TestClient(app, headers=get_auth_headers("ADMIN"))
 
 
 def test_scenario_a_ai4i_end_to_end(client):
