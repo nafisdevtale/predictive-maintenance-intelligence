@@ -4,6 +4,7 @@ Root entrypoint designed for local execution and serverless Vercel deployment.
 Provides stateless condition monitoring, live simulation stepping, and analytical reports.
 """
 
+from contextlib import asynccontextmanager
 import json
 import os
 from pathlib import Path
@@ -60,10 +61,45 @@ from src.simulator.stream import (
     step_simulation,
 )
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 1. Enforce strict production security configuration
+    from src.security.auth import validate_production_security_configuration
+    validate_production_security_configuration()
+
+    # 2. Database validation (verify expected DB exists and tables exist in production)
+    from src.storage.db import get_db_engine
+    is_prod = (
+        os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
+        or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
+    )
+    if is_prod:
+        # In production, require existing database and verify health with deep integrity check
+        engine = get_db_engine(require_existing=True, auto_init=False)
+        engine.check_database_health(deep_check=True)
+    else:
+        # In local dev/test, auto-init if needed
+        engine = get_db_engine(auto_init=True)
+        engine.check_database_health(deep_check=False)
+
+    # 3. Model registry verification & warm-up
+    from src.registry.model_registry import get_model_registry
+    m_reg = get_model_registry()
+    if not m_reg.list_models():
+        raise RuntimeError("No models registered in ModelRegistry during startup.")
+
+    # 4. Telemetry services initialisation
+    from src.telemetry.service import get_telemetry_service
+    get_telemetry_service()
+
+    yield
+
+
 app = FastAPI(
     title="Predictive Maintenance Intelligence API",
     description="Statistical Condition-Based Monitoring and Anomaly Estimation API (UCI AI4I 2020 Benchmark)",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # CORS Configuration
@@ -534,11 +570,7 @@ app.include_router(auth_router)
 app.include_router(observability_router)
 
 
-@app.on_event("startup")
-def enforce_startup_security_validation():
-    """Enforces production configuration checks upon application launch."""
-    from src.security.auth import validate_production_security_configuration
-    validate_production_security_configuration()
+
 
 
 
