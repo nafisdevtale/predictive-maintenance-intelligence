@@ -48,7 +48,7 @@ def register_asset(
             user_id=current_user.get("sub"),
             client_ip=client_ip,
             status_code=201,
-            details={"name": asset.name, "asset_type": asset.asset_type, "criticality": asset.criticality},
+            details={"asset_name": asset.asset_name, "asset_type": asset.asset_type},
         )
         return asset
     except ValueError as e:
