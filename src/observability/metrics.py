@@ -9,9 +9,11 @@ import os
 import sqlite3
 import time
 from typing import Any, Dict
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from src.registry import get_dataset_registry, get_model_registry
+from src.security.auth import UserRole
+from src.security.middleware import require_role
 from src.storage.db import get_db_engine
 from src.telemetry.service import get_telemetry_service
 
@@ -143,7 +145,9 @@ def readiness_probe(response: Response) -> Dict[str, Any]:
 
 
 @observability_router.get("/metrics", status_code=status.HTTP_200_OK)
-def get_metrics() -> Dict[str, Any]:
+def get_metrics(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.MAINTAINER)),
+) -> Dict[str, Any]:
     """Returns structured runtime operational and ML telemetry metrics."""
     uptime_sec = round(time.time() - _PROCESS_START_TIME, 2)
     t_service = get_telemetry_service()
