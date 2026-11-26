@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -34,6 +34,8 @@ from src.models.predictor import ProductionPredictor, get_predictor
 from src.telemetry.router import telemetry_router
 from src.diagnostics.router import diagnostics_router
 from src.rul.router import rul_router
+from src.security.auth import UserRole
+from src.security.middleware import require_role
 from src.security.router import auth_router
 from src.observability.metrics import observability_router
 from src.registry import (
@@ -95,11 +97,19 @@ async def lifespan(app: FastAPI):
     yield
 
 
+is_prod = (
+    os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
+    or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
+)
+
 app = FastAPI(
     title="Predictive Maintenance Intelligence API",
     description="Statistical Condition-Based Monitoring and Anomaly Estimation API (UCI AI4I 2020 Benchmark)",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
 )
 
 # CORS Configuration
@@ -235,8 +245,10 @@ def health():
 
 
 @app.get("/api/overview")
-def get_overview():
-    """Returns dataset KPIs, class distribution, sensor limits, and model configuration."""
+def get_overview(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+):
+    """Returns dataset KPIs, class distribution, sensor limits, and model configuration. Requires VIEWER or higher."""
     if not METRICS_REPORT_PATH.exists():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -284,8 +296,10 @@ def get_overview():
 
 
 @app.get("/api/model/metrics")
-def get_model_metrics():
-    """Returns genuine saved out-of-fold and held-out test evaluation metrics."""
+def get_model_metrics(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+):
+    """Returns genuine saved out-of-fold and held-out test evaluation metrics. Requires VIEWER or higher."""
     if not METRICS_REPORT_PATH.exists():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -306,8 +320,10 @@ def get_model_metrics():
 
 
 @app.get("/api/statistics")
-def get_statistics():
-    """Returns genuine SciPy non-parametric tests, FDR corrections, and Chi-Square results."""
+def get_statistics(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+):
+    """Returns genuine SciPy non-parametric tests, FDR corrections, and Chi-Square results. Requires VIEWER or higher."""
     stats_path = OUTPUTS_DIR / "statistical_analysis_report.json"
     if not stats_path.exists():
         raise HTTPException(
@@ -322,9 +338,13 @@ def get_statistics():
 
 
 @app.post("/api/predict")
-def predict_telemetry(payload: SensorInputSchema):
+def predict_telemetry(
+    payload: SensorInputSchema,
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.OPERATOR)),
+):
     """
     Validates sensor inputs and generates model-estimated anomaly scores.
+    Requires OPERATOR or higher.
     """
     try:
         predictor = get_predictor()
@@ -339,9 +359,13 @@ def predict_telemetry(payload: SensorInputSchema):
 
 
 @app.post("/api/simulator/initialize")
-def initialize_simulator(req: SimulatorInitRequest):
+def initialize_simulator(
+    req: SimulatorInitRequest,
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.OPERATOR)),
+):
     """
     Initializes a new simulator state for the requested scenario and machine type.
+    Requires OPERATOR or higher.
     Stateless on the server; the state is returned to the client to manage.
     """
     try:
@@ -364,10 +388,14 @@ def initialize_simulator(req: SimulatorInitRequest):
 
 
 @app.post("/api/simulator/step")
-def step_simulator(req: SimulatorStepRequest):
+def step_simulator(
+    req: SimulatorStepRequest,
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.OPERATOR)),
+):
     """
     Takes client-provided simulator state, steps forward by one tick,
     computes model prediction on the resulting reading, and returns updated state.
+    Requires OPERATOR or higher.
     """
     try:
         next_state, sim_output = step_simulation(req.state.model_dump())
@@ -408,9 +436,12 @@ class UnifiedInferenceRequestSchema(BaseModel):
 
 
 @app.get("/api/v2/config")
-def get_v2_platform_config():
+def get_v2_platform_config(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+):
     """
     Returns platform multi-dataset configuration, active tracks, and research-mode gating status.
+    Requires VIEWER or higher.
     """
     cwru_enabled = os.environ.get("ENABLE_CWRU_RESEARCH_INFERENCE", "false").lower() in ("true", "1")
     return {
@@ -453,39 +484,50 @@ def get_v2_platform_config():
 
 
 @app.get("/api/v2/datasets")
-def list_v2_datasets():
-    """Returns registered datasets from the DatasetRegistry."""
+def list_v2_datasets(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+):
+    """Returns registered datasets from the DatasetRegistry. Requires VIEWER or higher."""
     registry = get_dataset_registry()
     datasets = registry.list_datasets()
     return {"datasets": [d.model_dump() for d in datasets]}
 
 
 @app.get("/api/v2/models")
-def list_v2_models():
-    """Returns registered models from the ModelRegistry."""
+def list_v2_models(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+):
+    """Returns registered models from the ModelRegistry. Requires VIEWER or higher."""
     registry = get_model_registry()
     models = registry.list_models()
     return {"models": [m.model_dump() for m in models]}
 
 
 @app.get("/api/v2/schemas")
-def list_v2_schemas():
-    """Returns registered feature schemas from the FeatureSchemaRegistry."""
+def list_v2_schemas(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+):
+    """Returns registered feature schemas from the FeatureSchemaRegistry. Requires VIEWER or higher."""
     registry = get_schema_registry()
     schemas = registry.list_schemas()
     return {"schemas": [s.model_dump() for s in schemas]}
 
 
 @app.get("/api/v2/audit")
-def get_v2_audit_trail():
-    """Returns the in-memory prediction audit records from the track-aware inference engine."""
+def get_v2_audit_trail(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.ADMIN)),
+):
+    """Returns the in-memory prediction audit records from the track-aware inference engine. Requires ADMIN role."""
     engine = get_inference_engine()
     audits = engine.get_audit_records()
     return {"audit_records": [a.model_dump() for a in audits]}
 
 
 @app.post("/api/v2/predict")
-def unified_predict(req: UnifiedInferenceRequestSchema):
+def unified_predict(
+    req: UnifiedInferenceRequestSchema,
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.OPERATOR)),
+):
     """
     Unified track-aware inference endpoint.
     Routes prediction requests to dedicated adapters while strictly isolating datasets,
