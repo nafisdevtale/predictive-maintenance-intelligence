@@ -4,7 +4,9 @@ Exposes Kubernetes-compliant liveness/readiness probes and runtime telemetry met
 """
 
 from datetime import datetime, timezone
+import logging
 import os
+import sqlite3
 import time
 from typing import Any, Dict
 from fastapi import APIRouter, HTTPException, Response, status
@@ -12,6 +14,8 @@ from fastapi import APIRouter, HTTPException, Response, status
 from src.registry import get_dataset_registry, get_model_registry
 from src.storage.db import get_db_engine
 from src.telemetry.service import get_telemetry_service
+
+logger = logging.getLogger("uvicorn.error")
 
 observability_router = APIRouter(prefix="/api/v2", tags=["Observability & Health"])
 
@@ -55,43 +59,80 @@ def liveness_probe() -> Dict[str, Any]:
     }
 
 
-@observability_router.get("/health/ready", status_code=status.HTTP_200_OK)
-def readiness_probe() -> Dict[str, Any]:
+@observability_router.get("/health/ready")
+def readiness_probe(response: Response) -> Dict[str, Any]:
     """
-    Kubernetes readiness probe: verifies database connectivity, telemetry buffers,
+    Kubernetes / Docker readiness probe: verifies database connectivity, telemetry buffers,
     and model registries before routing traffic.
+    Returns HTTP 200 when ready, HTTP 503 when degraded or uninitialized.
+    Must not silently create a new production database on health request.
+    Must not repeatedly hash or deserialize model files on health request.
+    Error details are sanitized to prevent internal path/exception leakage.
     """
-    checks = {}
+    checks: Dict[str, str] = {}
 
-    # 1. Database Check
+    # 1. Database Check (Core application tables and accessibility without auto-initialising in production)
     try:
-        engine = get_db_engine()
-        with engine.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT 1;")
-            cursor.fetchone()
-        checks["database"] = "HEALTHY"
+        is_prod = (
+            os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
+            or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
+        )
+        # auto_init=False in production ensures readiness check does NOT silently create a missing DB
+        engine = get_db_engine(auto_init=False if is_prod else None)
+        db_status = engine.check_database_health(deep_check=False)
+        checks["database"] = f"HEALTHY ({db_status['tables_found']} tables verified)"
+    except FileNotFoundError as e:
+        logger.error("Readiness database check failed - missing or uninitialized database: %s", e)
+        checks["database"] = "UNHEALTHY: Database missing or uninitialized"
+    except RuntimeError as e:
+        logger.error("Readiness database check failed - database runtime error: %s", e)
+        err_msg = str(e).lower()
+        if "missing tables" in err_msg or "incomplete" in err_msg:
+            checks["database"] = "UNHEALTHY: Database schema incomplete"
+        elif "integrity" in err_msg or "quick_check" in err_msg:
+            checks["database"] = "UNHEALTHY: Database integrity check failed"
+        else:
+            checks["database"] = "UNHEALTHY: Database storage inaccessible"
+    except (sqlite3.DatabaseError, sqlite3.OperationalError) as e:
+        logger.error("Readiness database check failed - sqlite storage/integrity error: %s", e)
+        err_msg = str(e).lower()
+        if any(term in err_msg for term in ("malformed", "corrupt", "file is not a database", "database disk image")):
+            checks["database"] = "UNHEALTHY: Database integrity check failed"
+        else:
+            checks["database"] = "UNHEALTHY: Database storage inaccessible"
+    except PermissionError as e:
+        logger.error("Readiness database check failed - storage permission error: %s", e)
+        checks["database"] = "UNHEALTHY: Database storage inaccessible"
     except Exception as e:
-        checks["database"] = f"UNHEALTHY: {str(e)}"
+        logger.error("Readiness database check failed - unexpected error: %s", e)
+        checks["database"] = "UNHEALTHY: Database storage inaccessible"
 
-    # 2. Model Registry Check
+    # 2. Model Registry Check (Lightweight in-memory check without disk deserialization)
     try:
         m_reg = get_model_registry()
         models = m_reg.list_models()
+        if not models:
+            raise RuntimeError("No models registered in ModelRegistry")
         checks["model_registry"] = f"HEALTHY ({len(models)} models registered)"
     except Exception as e:
-        checks["model_registry"] = f"UNHEALTHY: {str(e)}"
+        logger.error("Readiness model registry check failed: %s", e)
+        checks["model_registry"] = "UNHEALTHY: Model registry unavailable"
 
-    # 3. Telemetry Buffering Check
+    # 3. Telemetry Buffering Check (Accurate simulation disclosure)
     try:
         t_service = get_telemetry_service()
         health = t_service.get_pipeline_health()
-        checks["telemetry_pipeline"] = f"HEALTHY ({health.active_sensor_count} sensors)"
+        checks["telemetry_pipeline"] = (
+            f"HEALTHY_SIMULATED ({health.active_sensor_count} software-simulated sensors configured; "
+            "physical_connection=DISCONNECTED)"
+        )
     except Exception as e:
-        checks["telemetry_pipeline"] = f"UNHEALTHY: {str(e)}"
+        logger.error("Readiness telemetry check failed: %s", e)
+        checks["telemetry_pipeline"] = "UNHEALTHY: Telemetry pipeline degraded"
 
     is_ready = all(v.startswith("HEALTHY") for v in checks.values())
     status_code = status.HTTP_200_OK if is_ready else status.HTTP_503_SERVICE_UNAVAILABLE
+    response.status_code = status_code
 
     return {
         "status": "ready" if is_ready else "not_ready",
