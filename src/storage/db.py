@@ -14,16 +14,88 @@ from typing import Any, Dict, List, Optional, Tuple
 DATABASE_FILE = Path(os.environ.get("DATABASE_PATH", "data/production_maintenance.db"))
 
 
+def get_database_path() -> Path:
+    """Resolves the active database file path dynamically from environment or default."""
+    return Path(os.environ.get("DATABASE_PATH", "data/production_maintenance.db"))
+
+
+REQUIRED_APPLICATION_TABLES = [
+    "schema_migrations",
+    "assets",
+    "sensors",
+    "telemetry_records",
+    "alert_records",
+    "audit_logs",
+    "users",
+    "revoked_tokens",
+    "rul_predictions",
+    "anomaly_records",
+]
+
+
+def verify_volume_permissions(storage_dir: Path) -> None:
+    """
+    Non-destructive storage permission probe.
+    Verifies that the target directory can be created (if missing) and written to
+    by creating, writing, and deleting an actual temporary probe file.
+    Does not rely on os.access() alone.
+    """
+    try:
+        storage_dir.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        raise PermissionError(
+            f"Storage directory '{storage_dir}' cannot be created or accessed: {e}"
+        )
+
+    probe_file = storage_dir / f".write_probe_{os.getpid()}_{int(datetime.now(timezone.utc).timestamp() * 1000)}"
+    try:
+        probe_file.write_text("probe")
+        probe_file.unlink()
+    except Exception as e:
+        uid_str = str(os.getuid()) if hasattr(os, "getuid") else "unknown"
+        raise PermissionError(
+            f"Storage directory '{storage_dir}' is not writable by current process (UID {uid_str}): {e}. "
+            "Persistent volume mount must grant write access to container user UID 10001."
+        )
+
+
 class DatabaseEngine:
     """
     Manages SQLite database connections with Write-Ahead Logging (WAL) enabled
     for high-concurrency read/write operations without table locking.
     """
 
-    def __init__(self, db_path: Optional[Path] = None) -> None:
-        self.db_path = db_path or DATABASE_FILE
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._init_db()
+    def __init__(
+        self,
+        db_path: Optional[Path] = None,
+        auto_init: Optional[bool] = None,
+        require_existing: bool = False,
+    ) -> None:
+        self.db_path = Path(db_path) if db_path else get_database_path()
+        is_prod = (
+            os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
+            or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
+        )
+        # In production, auto_init defaults to False (must be explicitly provisioned).
+        # In development/testing, auto_init defaults to True.
+        if auto_init is None:
+            self.auto_init = not is_prod
+        else:
+            self.auto_init = auto_init
+
+        self.require_existing = require_existing or (is_prod and not self.auto_init)
+
+        if self.require_existing and not self.auto_init:
+            if not self.db_path.exists():
+                raise FileNotFoundError(
+                    f"Database file not found at configured path: '{self.db_path}'. "
+                    "Production startup aborted: Missing persistent database. "
+                    "First-time database initialisation must be executed explicitly."
+                )
+
+        if self.auto_init:
+            verify_volume_permissions(self.db_path.parent)
+            self._init_db()
 
     def get_connection(self) -> sqlite3.Connection:
         conn = sqlite3.connect(
@@ -204,15 +276,125 @@ class DatabaseEngine:
                 VALUES (1, '001_initial_production_schema', ?);
             """, (datetime.now(timezone.utc).isoformat(),))
 
+    def check_database_health(self, deep_check: bool = False) -> Dict[str, Any]:
+        """
+        Verifies database file presence, connectivity, required tables, and read operations.
+        If deep_check is True, runs PRAGMA quick_check; (recommended at startup, not on frequent readiness probes).
+        """
+        if not self.db_path.exists():
+            raise FileNotFoundError(f"Database file does not exist at '{self.db_path}'")
+
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+            existing_tables = {row[0] for row in cursor.fetchall()}
+            missing_tables = [t for t in REQUIRED_APPLICATION_TABLES if t not in existing_tables]
+            if missing_tables:
+                raise RuntimeError(f"Database schema incomplete. Missing tables: {missing_tables}")
+
+            # Verify read operation on core users table
+            cursor.execute("SELECT count(*) FROM users;")
+            user_count = cursor.fetchone()[0]
+
+            # Deep corruption check only if requested (startup or explicit diagnostics)
+            if deep_check:
+                cursor.execute("PRAGMA quick_check;")
+                qc_row = cursor.fetchone()
+                qc_result = qc_row[0] if qc_row else "error"
+                if qc_result != "ok":
+                    raise RuntimeError(f"SQLite PRAGMA quick_check integrity failure: {qc_result}")
+
+            return {
+                "status": "HEALTHY",
+                "db_path": str(self.db_path),
+                "tables_found": len(existing_tables),
+                "user_count": user_count,
+                "deep_check": deep_check,
+            }
+
 
 _ENGINE: Optional[DatabaseEngine] = None
 
 
-def get_db_engine() -> DatabaseEngine:
+def get_db_engine(
+    db_path: Optional[Path] = None,
+    auto_init: Optional[bool] = None,
+    require_existing: bool = False,
+) -> DatabaseEngine:
+    """
+    Returns the active DatabaseEngine singleton.
+    If db_path is specified and differs from the current singleton, re-instantiates the engine.
+    """
     global _ENGINE
-    if _ENGINE is None:
-        _ENGINE = DatabaseEngine()
+    resolved_path = Path(db_path) if db_path else get_database_path()
+    if _ENGINE is None or _ENGINE.db_path != resolved_path:
+        _ENGINE = DatabaseEngine(
+            db_path=resolved_path,
+            auto_init=auto_init,
+            require_existing=require_existing,
+        )
     return _ENGINE
+
+
+def reset_db_engine() -> None:
+    """Resets the global database engine singleton (for testing isolation)."""
+    global _ENGINE
+    _ENGINE = None
+
+
+def init_production_database(db_path: Optional[Path] = None) -> DatabaseEngine:
+    """
+    Explicit first-time database provisioning procedure.
+    Verifies volume write permissions, creates the database file, and applies the initial schema.
+    Safe: will NOT overwrite or truncate an existing populated database.
+    """
+    target_path = Path(db_path) if db_path else get_database_path()
+    verify_volume_permissions(target_path.parent)
+    engine = DatabaseEngine(db_path=target_path, auto_init=True)
+    return engine
+
+
+def backup_database(
+    dest_path: Path,
+    source_engine: Optional[DatabaseEngine] = None,
+    overwrite: bool = False,
+) -> Path:
+    """
+    Safe SQLite online backup procedure using sqlite3.Connection.backup().
+    Properly checkpoints and creates an atomic, consistent standalone SQLite snapshot
+    without taking the live database offline or corrupting WAL frames.
+    Safeguards against destination collision and accidental source overwrite.
+    """
+    engine = source_engine or get_db_engine()
+    if not engine.db_path.exists():
+        raise FileNotFoundError(f"Cannot backup non-existent database: '{engine.db_path}'")
+
+    source_resolved = engine.db_path.resolve()
+    dest_path = Path(dest_path)
+    dest_resolved = dest_path.resolve()
+
+    if dest_resolved == source_resolved:
+        raise ValueError(
+            f"Collision detected: Backup destination path '{dest_path}' resolves to the "
+            f"active live database path '{engine.db_path}'. Cannot overwrite live source database."
+        )
+
+    if dest_path.exists() and not overwrite:
+        raise FileExistsError(
+            f"Backup destination file already exists: '{dest_path}'. "
+            "Set overwrite=True to explicitly permit replacing an existing backup."
+        )
+
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with engine.get_connection() as src_conn:
+        dest_conn = sqlite3.connect(str(dest_path))
+        try:
+            src_conn.backup(dest_conn, pages=100, sleep=0.01)
+        finally:
+            dest_conn.close()
+
+    return dest_path
 
 
 # -------------------------------------------------------------
