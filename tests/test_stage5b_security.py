@@ -108,6 +108,7 @@ def test_public_login_endpoint(client):
         ("POST", "/api/v2/diagnostics/alerts/ALT-001/acknowledge", {}),
         ("POST", "/api/v2/diagnostics/alerts/ALT-001/resolve", {}),
         ("POST", "/api/v2/diagnostics/explain/ai4i", {"Type": "L", "Air temperature [K]": 300.0, "Process temperature [K]": 310.0, "Rotational speed [rpm]": 1500, "Torque [Nm]": 40.0, "Tool wear [min]": 30}),
+        ("POST", "/api/v2/diagnostics/explain/cwru", {"de_rms": 0.15, "de_kurtosis": 3.0}),
         ("GET", "/api/v2/rul/models", None),
         ("POST", "/api/v2/rul/predict", {"asset_id": "PUMP-01"}),
         ("GET", "/api/v2/rul/trajectory/PUMP-01", None),
@@ -201,6 +202,7 @@ def test_viewer_role_permissions(client):
     assert client.post("/api/v2/predict", json=predict_payload, headers=viewer_headers).status_code == 403
     assert client.post("/api/v2/diagnostics/alerts/ALT-001/acknowledge", json={}, headers=viewer_headers).status_code == 403
     assert client.post("/api/v2/rul/predict", json={"asset_id": "PUMP-01"}, headers=viewer_headers).status_code == 403
+    assert client.post("/api/v2/diagnostics/explain/cwru", json={"de_rms": 0.15}, headers=viewer_headers).status_code == 403
     assert client.post("/api/v2/telemetry/simulate", headers=viewer_headers).status_code == 403
     assert client.get("/api/v2/metrics", headers=viewer_headers).status_code == 403
 
@@ -265,6 +267,51 @@ def test_admin_role_full_access(client):
     # Access audit logs
     assert client.get("/api/v2/audit", headers=admin_headers).status_code == 200
     assert client.get("/api/v2/auth/users", headers=admin_headers).status_code == 200
+
+
+def test_cwru_explain_rbac_enforcement(client):
+    """
+    Verifies that POST /api/v2/diagnostics/explain/cwru returns:
+    - 401 without a token.
+    - 403 for an authenticated VIEWER.
+    - Successful authorization (200) for an OPERATOR with a valid request.
+    """
+    cwru_payload = {
+        "de_rms": 0.15,
+        "de_peak_to_peak": 0.60,
+        "de_kurtosis": 3.2,
+        "de_skewness": 0.05,
+        "de_crest_factor": 4.0,
+        "de_shape_factor": 1.25,
+        "de_impulse_factor": 4.0,
+        "de_margin_factor": 4.8,
+        "spectral_centroid": 1500.0,
+        "spectral_spread": 500.0,
+        "resonance_band_magnitude_kurtosis": 3.5,
+        "bpfo_envelope_power": 0.02,
+        "bpfi_envelope_power": 0.01,
+        "two_bsf_envelope_power": 0.005,
+        "shaft_harmonics_ratio": 0.4,
+        "high_freq_resonance_ratio": 0.2,
+    }
+
+    # 1. Unauthenticated -> 401
+    res_unauth = client.post("/api/v2/diagnostics/explain/cwru", json=cwru_payload)
+    assert res_unauth.status_code == 401
+    assert res_unauth.headers.get("WWW-Authenticate") == "Bearer"
+
+    # 2. Authenticated VIEWER -> 403 Forbidden
+    viewer_headers = get_auth_headers("VIEWER", "viewer_user")
+    res_viewer = client.post("/api/v2/diagnostics/explain/cwru", json=cwru_payload, headers=viewer_headers)
+    assert res_viewer.status_code == 403
+
+    # 3. Authenticated OPERATOR -> 200 OK
+    op_headers = get_auth_headers("OPERATOR", "operator_user")
+    res_operator = client.post("/api/v2/diagnostics/explain/cwru", json=cwru_payload, headers=op_headers)
+    assert res_operator.status_code == 200
+    data = res_operator.json()
+    assert len(data["feature_attributions"]) == 16
+    assert "RESEARCH BENCHMARK" in data["disclaimer"]
 
 
 # ------------------------------------------------------------------------------
