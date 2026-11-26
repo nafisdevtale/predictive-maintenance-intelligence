@@ -5,12 +5,14 @@ and benchmark metadata.
 """
 
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from src.rul.dataset import NASA_IMS_METADATA, generate_bearing_run_to_failure_trajectory
 from src.rul.models import DegradationFeatureRecord, DegradationStage, RULPredictionResult, TrajectoryPoint
 from src.rul.pipeline import BearingRULPredictor, DEGRADATION_FEATURE_KEYS
+from src.security.auth import UserRole
+from src.security.middleware import require_role
 
 rul_router = APIRouter(prefix="/api/v2/rul", tags=["Remaining Useful Life"])
 
@@ -40,8 +42,10 @@ class RULPredictionRequest(BaseModel):
 
 
 @rul_router.get("/models", status_code=status.HTTP_200_OK)
-def list_rul_models() -> Dict[str, Any]:
-    """Returns registered RUL prediction models, architecture, and held-out validation metrics."""
+def list_rul_models(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+) -> Dict[str, Any]:
+    """Returns registered RUL prediction models, architecture, and held-out validation metrics. Requires VIEWER or higher."""
     predictor = get_rul_predictor()
     return {
         "status": "success",
@@ -55,9 +59,13 @@ def list_rul_models() -> Dict[str, Any]:
 
 
 @rul_router.post("/predict", response_model=RULPredictionResult, status_code=status.HTTP_200_OK)
-def predict_rul(request: RULPredictionRequest) -> RULPredictionResult:
+def predict_rul(
+    request: RULPredictionRequest,
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.OPERATOR)),
+) -> RULPredictionResult:
     """
     Executes Remaining Useful Life (RUL) prediction for a rolling element bearing.
+    Requires OPERATOR or higher.
     Outputs:
     - predicted_rul_hours: Point estimate of operating hours remaining before functional failure.
     - prediction_interval_hours: 80% tree dispersion bounds (10th, 90th percentile from tree ensemble; uncalibrated).
@@ -127,9 +135,11 @@ def get_degradation_trajectory(
     asset_id: str,
     total_hours: float = Query(700.0, ge=50.0, le=2000.0, description="Total run-to-failure lifespan in hours"),
     points: int = Query(50, ge=10, le=200, description="Number of trajectory sample points"),
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
 ) -> Dict[str, Any]:
     """
     Returns historical and predicted degradation trajectory for an asset.
+    Requires VIEWER or higher.
     Useful for visualizing degradation stage progression, RMS growth, and health index curves.
     """
     predictor = get_rul_predictor()
@@ -165,8 +175,10 @@ def get_degradation_trajectory(
 
 
 @rul_router.get("/benchmarks", status_code=status.HTTP_200_OK)
-def get_rul_benchmarks() -> Dict[str, Any]:
-    """Returns synthetic bearing degradation and PRONOSTIA benchmark provenance and evaluation details."""
+def get_rul_benchmarks(
+    current_user: Dict[str, Any] = Depends(require_role(UserRole.VIEWER)),
+) -> Dict[str, Any]:
+    """Returns synthetic bearing degradation and PRONOSTIA benchmark provenance and evaluation details. Requires VIEWER or higher."""
     predictor = get_rul_predictor()
     return {
         "benchmarks": [
