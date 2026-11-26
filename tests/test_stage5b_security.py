@@ -93,7 +93,7 @@ def test_public_login_endpoint(client):
         ("GET", "/api/v2/telemetry/assets", None),
         ("GET", "/api/v2/telemetry/assets/PUMP-01", None),
         ("DELETE", "/api/v2/telemetry/assets/PUMP-01", None),
-        ("POST", "/api/v2/telemetry/sensors", {"sensor_id": "SENS-UNAUTH", "asset_id": "PUMP-01", "sensor_type": "ACCELEROMETER", "sampling_rate_hz": 1000.0, "engineering_unit": "g"}),
+        ("POST", "/api/v2/telemetry/sensors", {"sensor_id": "SENS-UNAUTH", "asset_id": "PUMP-01", "sensor_name": "Unauth Sensor", "sensor_type": "ACCELEROMETER", "nominal_sampling_rate_hz": 1000.0, "measurement_unit": "g"}),
         ("GET", "/api/v2/telemetry/sensors", None),
         ("POST", "/api/v2/telemetry/vibration/batches", {"batch_id": "b1", "sensor_id": "s1", "asset_id": "a1", "sequence_number": 1, "sample_rate_hz": 1000.0, "sample_count": 10, "measurement_unit": "g", "samples": [0.1]*10}),
         ("POST", "/api/v2/telemetry/readings", {"sensor_id": "s1", "asset_id": "a1", "timestamp": "2026-11-26T00:00:00Z", "measurement_type": "temperature_c", "value": 45.0, "engineering_unit": "C"}),
@@ -237,7 +237,7 @@ def test_maintainer_role_permissions(client):
     maint_headers = get_auth_headers("MAINTAINER", "maint_user")
 
     # Allowed maintenance operations
-    asset_payload = {"asset_id": "MAINT-ASSET-01", "name": "Centrifugal Pump", "asset_type": "PUMP", "criticality": "HIGH", "location": "Bay 3"}
+    asset_payload = {"asset_id": "MAINT-ASSET-01", "asset_name": "Centrifugal Pump", "asset_type": "PUMP", "location": "Bay 3"}
     res = client.post("/api/v2/telemetry/assets", json=asset_payload, headers=maint_headers)
     assert res.status_code == 201
 
@@ -255,7 +255,7 @@ def test_admin_role_full_access(client):
     admin_headers = get_auth_headers("ADMIN", "admin_super")
 
     # Create asset
-    asset_payload = {"asset_id": "ADMIN-ASSET-01", "name": "Blower", "asset_type": "FAN", "criticality": "LOW", "location": "Roof"}
+    asset_payload = {"asset_id": "ADMIN-ASSET-01", "asset_name": "Blower", "asset_type": "FAN", "location": "Roof"}
     assert client.post("/api/v2/telemetry/assets", json=asset_payload, headers=admin_headers).status_code == 201
 
     # Delete asset
@@ -277,20 +277,23 @@ def test_alert_actor_identity_bound_to_jwt_not_request_body(client):
     Even if the request body supplies 'SpoofedOperator99', the alert acknowledgement
     is bound strictly to the validated JWT caller 'actual_operator'.
     """
+    from src.diagnostics.models import AlertRecord, AlertStatus, AnomalyLevel
+    from src.diagnostics.service import get_diagnostic_service
+
     op_headers = get_auth_headers("OPERATOR", "actual_operator")
     maint_headers = get_auth_headers("MAINTAINER", "actual_maintainer")
 
     # Seed an alert via direct service
-    from src.diagnostics.service import get_diagnostic_service
     diag_svc = get_diagnostic_service()
-    created_alert = diag_svc.alert_manager.create_alert(
+    created_alert = AlertRecord(
         asset_id="PUMP-01",
         sensor_id="SENS-01",
-        severity="WARNING",
-        message="Vibration anomaly",
-        triggered_value=0.45,
-        threshold_value=0.30,
+        severity=AnomalyLevel.HIGH,
+        status=AlertStatus.CREATED,
+        title="High Vibration Anomaly",
+        description="Vibration amplitude exceeded cutoff",
     )
+    diag_svc.alert_manager.alerts[created_alert.alert_id] = created_alert
     alert_id = created_alert.alert_id
 
     # 1. Acknowledge with spoofed name in body
@@ -345,7 +348,7 @@ def test_persistent_audit_logging_across_operations(client, isolated_db):
     # B. Create Asset (MAINTAINER)
     asset_res = client.post(
         "/api/v2/telemetry/assets",
-        json={"asset_id": "AUDIT-ASSET-01", "name": "Feed Pump", "asset_type": "PUMP", "criticality": "HIGH", "location": "Unit 4"},
+        json={"asset_id": "AUDIT-ASSET-01", "asset_name": "Feed Pump", "asset_type": "PUMP", "location": "Unit 4"},
         headers=maint_headers,
     )
     assert asset_res.status_code == 201
@@ -353,7 +356,7 @@ def test_persistent_audit_logging_across_operations(client, isolated_db):
     # C. Register Sensor (MAINTAINER)
     sensor_res = client.post(
         "/api/v2/telemetry/sensors",
-        json={"sensor_id": "AUDIT-SENS-01", "asset_id": "AUDIT-ASSET-01", "sensor_type": "ACCELEROMETER", "sampling_rate_hz": 2000.0, "engineering_unit": "g"},
+        json={"sensor_id": "AUDIT-SENS-01", "asset_id": "AUDIT-ASSET-01", "sensor_name": "Drive End Accelerometer", "sensor_type": "ACCELEROMETER", "nominal_sampling_rate_hz": 2000.0, "measurement_unit": "g"},
         headers=maint_headers,
     )
     assert sensor_res.status_code == 201
