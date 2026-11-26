@@ -9,6 +9,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from app import app
+from tests.auth_helpers import get_auth_headers
 from src.telemetry.buffer import SensorWindowBuffer, TelemetryBufferManager
 from src.telemetry.features import extract_operational_vibration_features, normalize_acceleration_samples
 from src.telemetry.models import MeasurementType, QualityEventType, Sensor, SensorType, TelemetryBatch
@@ -19,7 +20,7 @@ from src.telemetry.simulator import SimulationCondition, TelemetrySimulator
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    return TestClient(app, headers=get_auth_headers("ADMIN"))
 
 
 # -------------------------------------------------------------
