@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import app
+from tests.auth_helpers import get_auth_headers
 from src.inference.compatibility import (
     DATASET_ALIASES,
     MODEL_ALIASES,
@@ -37,7 +38,7 @@ from src.registry import (
 
 @pytest.fixture
 def client():
-    return TestClient(app)
+    return TestClient(app, headers=get_auth_headers("ADMIN"))
 
 
 # =============================================================================
@@ -199,7 +200,7 @@ def test_cwru_benchmark_presets_predict_correctly(monkeypatch):
     reproduce the ground-truth classes under the accepted models.
     """
     monkeypatch.setenv("ENABLE_CWRU_RESEARCH_INFERENCE", "true")
-    test_client = TestClient(app)
+    test_client = TestClient(app, headers=get_auth_headers("ADMIN"))
 
     # 1. Normal Baseline (Rec 97, Win 0)
     normal_payload = {
@@ -288,7 +289,7 @@ def test_three_class_model_never_returns_normal(monkeypatch):
     Verifies that cwru_bearing_fault_3class_rf_v1 strictly excludes the Normal class.
     """
     monkeypatch.setenv("ENABLE_CWRU_RESEARCH_INFERENCE", "true")
-    test_client = TestClient(app)
+    test_client = TestClient(app, headers=get_auth_headers("ADMIN"))
 
     registry = get_model_registry()
     model_3class = registry.get_model("cwru_bearing_fault_3class_rf_v1")
@@ -349,7 +350,7 @@ def test_protocol_metadata_accuracy():
 # =============================================================================
 
 def test_v2_predict_using_external_aliases():
-    test_client = TestClient(app)
+    test_client = TestClient(app, headers=get_auth_headers("ADMIN"))
 
     # Use aliases: dataset_id='ai4i', task_id='binary_classification'
     payload = {
