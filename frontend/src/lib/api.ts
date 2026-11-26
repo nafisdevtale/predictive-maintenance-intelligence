@@ -1,9 +1,160 @@
 /**
  * Typed API Client for the Predictive Maintenance Intelligence FastAPI Backend.
+ * Stage 5B.2.1: Centralized authenticated API client supporting custom signed Bearer tokens.
  */
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "http://localhost:8000";
+
+// -------------------------------------------------------------
+// Module-level in-memory token management
+// -------------------------------------------------------------
+
+let activeAuthToken: string | null = null;
+
+/**
+ * Stores or clears the active signed bearer token in module-level memory.
+ * Does not interact with localStorage or sessionStorage.
+ */
+export function setAuthToken(token: string | null): void {
+  activeAuthToken = token;
+}
+
+/**
+ * Returns the currently active bearer token from memory.
+ */
+export function getAuthToken(): string | null {
+  return activeAuthToken;
+}
+
+// -------------------------------------------------------------
+// Typed API Error Abstraction
+// -------------------------------------------------------------
+
+export class ApiError extends Error {
+  override readonly name: string = "ApiError";
+  readonly status: number;
+  readonly detail: string;
+  readonly retryAfter?: number;
+  readonly isNetworkError: boolean;
+
+  constructor(
+    status: number,
+    detail: string,
+    message?: string,
+    retryAfter?: number,
+    isNetworkError: boolean = false
+  ) {
+    super(message || detail || `API request failed with status ${status}`);
+    this.status = status;
+    this.detail = detail;
+    this.retryAfter = retryAfter;
+    this.isNetworkError = isNetworkError;
+    Object.setPrototypeOf(this, ApiError.prototype);
+  }
+}
+
+export class AuthenticationRequiredError extends ApiError {
+  override readonly name: string = "AuthenticationRequiredError";
+
+  constructor(message: string = "Authentication required. No active bearer token available.") {
+    super(401, "Authentication required. Please sign in to perform this operation.", message);
+    Object.setPrototypeOf(this, AuthenticationRequiredError.prototype);
+  }
+}
+
+export interface ApiFetchOptions extends RequestInit {
+  isPublic?: boolean;
+  explicitToken?: string | null;
+}
+
+/**
+ * Centralized request dispatcher.
+ * Handles URL construction, public vs protected headers, local token checks,
+ * response decoding, and robust error classification.
+ */
+export async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> {
+  const isPublic = options?.isPublic === true || path === "/health" || path === "/api/v2/auth/login";
+  const url = path.startsWith("http://") || path.startsWith("https://") ? path : `${API_BASE_URL}${path}`;
+
+  const headers = new Headers(options?.headers || {});
+
+  if (!isPublic) {
+    const token = options?.explicitToken ?? activeAuthToken;
+    if (!token) {
+      throw new AuthenticationRequiredError(
+        `Authentication required for protected request to '${path}'. No token available.`
+      );
+    }
+    headers.set("Authorization", `Bearer ${token}`);
+  } else {
+    headers.delete("Authorization");
+  }
+
+  const fetchOptions: RequestInit = {
+    ...options,
+    headers,
+  };
+
+  let res: Response;
+  try {
+    res = await fetch(url, fetchOptions);
+  } catch (err: any) {
+    throw new ApiError(
+      0,
+      err?.message || "Network request failed",
+      "Network error: Unable to reach the backend service.",
+      undefined,
+      true
+    );
+  }
+
+  if (!res.ok) {
+    let detail = `Request failed with status ${res.status}`;
+    let retryAfter: number | undefined;
+
+    const retryHeader = res.headers.get("Retry-After");
+    if (retryHeader) {
+      const parsed = parseInt(retryHeader, 10);
+      if (!isNaN(parsed)) retryAfter = parsed;
+    }
+
+    try {
+      const text = await res.text();
+      if (text) {
+        try {
+          const json = JSON.parse(text);
+          if (json && typeof json.detail === "string") {
+            detail = json.detail;
+          } else if (json && typeof json.message === "string") {
+            detail = json.message;
+          } else {
+            detail = text;
+          }
+        } catch {
+          detail = text;
+        }
+      }
+    } catch {
+      // Stream reading error fallback
+    }
+
+    if (res.status === 429 && retryAfter === undefined) {
+      const match = detail.match(/retry after (\d+)/i) || detail.match(/in (\d+)s/i);
+      if (match && match[1]) {
+        retryAfter = parseInt(match[1], 10);
+      }
+    }
+
+    throw new ApiError(res.status, detail, undefined, retryAfter, false);
+  }
+
+  return res.json() as Promise<T>;
+}
+
+// -------------------------------------------------------------
+// Domain Types & Contracts
+// -------------------------------------------------------------
 
 export interface HealthResponse {
   status: string;
@@ -167,75 +318,6 @@ export interface SimulatorStepResult {
   prediction: PredictionResult;
 }
 
-async function handleResponse<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    let errorDetail = `Request failed with status ${res.status}`;
-    try {
-      const errJson = await res.json();
-      if (errJson.detail) errorDetail = errJson.detail;
-    } catch {
-      // Ignore json parse error
-    }
-    throw new Error(errorDetail);
-  }
-  return res.json() as Promise<T>;
-}
-
-export async function checkBackendHealth(): Promise<HealthResponse> {
-  const res = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
-  return handleResponse<HealthResponse>(res);
-}
-
-export async function fetchOverviewData(): Promise<OverviewResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/overview`, { cache: "no-store" });
-  return handleResponse<OverviewResponse>(res);
-}
-
-export async function fetchModelMetrics(): Promise<MetricsResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/model/metrics`, { cache: "no-store" });
-  return handleResponse<MetricsResponse>(res);
-}
-
-export async function fetchStatistics(): Promise<StatisticsResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/statistics`, { cache: "no-store" });
-  return handleResponse<StatisticsResponse>(res);
-}
-
-export async function predictTelemetry(input: SensorReading): Promise<PredictionResult> {
-  const res = await fetch(`${API_BASE_URL}/api/predict`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  return handleResponse<PredictionResult>(res);
-}
-
-export async function initializeSimulator(
-  scenario: string = "normal",
-  machineType: string = "L",
-  seed: number = 42
-): Promise<{ state: any; scenario: string; machine_type: string; is_simulated: boolean }> {
-  const res = await fetch(`${API_BASE_URL}/api/simulator/initialize`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ scenario, machine_type: machineType, seed }),
-  });
-  return handleResponse(res);
-}
-
-export async function stepSimulator(state: any): Promise<SimulatorStepResult> {
-  const res = await fetch(`${API_BASE_URL}/api/simulator/step`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ state }),
-  });
-  return handleResponse<SimulatorStepResult>(res);
-}
-
-// -------------------------------------------------------------
-// V2 Multi-Dataset Platform Types & Functions (Stage 3D)
-// -------------------------------------------------------------
-
 export interface V2TrackInfo {
   dataset_id: string;
   model_track_id: string;
@@ -392,44 +474,6 @@ export interface CWRU16Features {
   high_freq_resonance_ratio: number;
 }
 
-export async function fetchV2PlatformConfig(): Promise<V2ConfigResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/config`, { cache: "no-store" });
-  return handleResponse<V2ConfigResponse>(res);
-}
-
-export async function fetchV2Datasets(): Promise<{ datasets: V2DatasetRecord[] }> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/datasets`, { cache: "no-store" });
-  return handleResponse<{ datasets: V2DatasetRecord[] }>(res);
-}
-
-export async function fetchV2Models(): Promise<{ models: V2ModelRecord[] }> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/models`, { cache: "no-store" });
-  return handleResponse<{ models: V2ModelRecord[] }>(res);
-}
-
-export async function fetchV2Schemas(): Promise<{ schemas: V2SchemaRecord[] }> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/schemas`, { cache: "no-store" });
-  return handleResponse<{ schemas: V2SchemaRecord[] }>(res);
-}
-
-export async function fetchV2AuditTrail(): Promise<{ audit_records: V2AuditRecord[] }> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/audit`, { cache: "no-store" });
-  return handleResponse<{ audit_records: V2AuditRecord[] }>(res);
-}
-
-export async function predictV2(req: V2PredictionRequest): Promise<V2PredictionResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/predict`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(req),
-  });
-  return handleResponse<V2PredictionResponse>(res);
-}
-
-// -------------------------------------------------------------
-// Stage 4: Telemetry, Diagnostics, RUL & Security API Contracts
-// -------------------------------------------------------------
-
 export interface TelemetryAsset {
   asset_id: string;
   asset_name: string;
@@ -579,97 +623,204 @@ export interface LoginResponse {
 }
 
 // -------------------------------------------------------------
-// API Service Methods
+// Public Endpoints
+// -------------------------------------------------------------
+
+export async function checkBackendHealth(): Promise<HealthResponse> {
+  return apiFetch<HealthResponse>("/health", { isPublic: true, cache: "no-store" });
+}
+
+export async function loginUser(username: string, password: string): Promise<LoginResponse> {
+  return apiFetch<LoginResponse>("/api/v2/auth/login", {
+    method: "POST",
+    isPublic: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+// -------------------------------------------------------------
+// Protected Authentication Endpoints
+// -------------------------------------------------------------
+
+export async function fetchCurrentUser(token?: string): Promise<any> {
+  return apiFetch<any>("/api/v2/auth/me", { explicitToken: token, cache: "no-store" });
+}
+
+export async function logoutUser(token?: string): Promise<any> {
+  return apiFetch<any>("/api/v2/auth/logout", { method: "POST", explicitToken: token });
+}
+
+// -------------------------------------------------------------
+// Protected Operational Endpoints (Overview, Metrics, Stats)
+// -------------------------------------------------------------
+
+export async function fetchOverviewData(): Promise<OverviewResponse> {
+  return apiFetch<OverviewResponse>("/api/overview", { cache: "no-store" });
+}
+
+export async function fetchModelMetrics(): Promise<MetricsResponse> {
+  return apiFetch<MetricsResponse>("/api/model/metrics", { cache: "no-store" });
+}
+
+export async function fetchStatistics(): Promise<StatisticsResponse> {
+  return apiFetch<StatisticsResponse>("/api/statistics", { cache: "no-store" });
+}
+
+export async function predictTelemetry(input: SensorReading): Promise<PredictionResult> {
+  return apiFetch<PredictionResult>("/api/predict", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+export async function initializeSimulator(
+  scenario: string = "normal",
+  machineType: string = "L",
+  seed: number = 42
+): Promise<{ state: any; scenario: string; machine_type: string; is_simulated: boolean }> {
+  return apiFetch<{ state: any; scenario: string; machine_type: string; is_simulated: boolean }>(
+    "/api/simulator/initialize",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario, machine_type: machineType, seed }),
+    }
+  );
+}
+
+export async function stepSimulator(state: any): Promise<SimulatorStepResult> {
+  return apiFetch<SimulatorStepResult>("/api/simulator/step", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ state }),
+  });
+}
+
+// -------------------------------------------------------------
+// Protected Multi-Dataset V2 Platform Endpoints
+// -------------------------------------------------------------
+
+export async function fetchV2PlatformConfig(): Promise<V2ConfigResponse> {
+  return apiFetch<V2ConfigResponse>("/api/v2/config", { cache: "no-store" });
+}
+
+export async function fetchV2Datasets(): Promise<{ datasets: V2DatasetRecord[] }> {
+  return apiFetch<{ datasets: V2DatasetRecord[] }>("/api/v2/datasets", { cache: "no-store" });
+}
+
+export async function fetchV2Models(): Promise<{ models: V2ModelRecord[] }> {
+  return apiFetch<{ models: V2ModelRecord[] }>("/api/v2/models", { cache: "no-store" });
+}
+
+export async function fetchV2Schemas(): Promise<{ schemas: V2SchemaRecord[] }> {
+  return apiFetch<{ schemas: V2SchemaRecord[] }>("/api/v2/schemas", { cache: "no-store" });
+}
+
+export async function fetchV2AuditTrail(): Promise<{ audit_records: V2AuditRecord[] }> {
+  return apiFetch<{ audit_records: V2AuditRecord[] }>("/api/v2/audit", { cache: "no-store" });
+}
+
+export async function predictV2(req: V2PredictionRequest): Promise<V2PredictionResponse> {
+  return apiFetch<V2PredictionResponse>("/api/v2/predict", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req),
+  });
+}
+
+// -------------------------------------------------------------
+// Protected Telemetry, Diagnostics & RUL Endpoints
 // -------------------------------------------------------------
 
 export async function fetchTelemetryAssets(): Promise<TelemetryAsset[]> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/assets`, { cache: "no-store" });
-  return handleResponse<TelemetryAsset[]>(res);
+  return apiFetch<TelemetryAsset[]>("/api/v2/telemetry/assets", { cache: "no-store" });
 }
 
+/**
+ * Corrected route: Uses `/api/v2/telemetry/assets/{asset_id}/latest`
+ * matching backend definition.
+ */
 export async function fetchAssetTelemetry(assetId: string): Promise<AssetTelemetrySummary> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/assets/${encodeURIComponent(assetId)}/telemetry`, {
-    cache: "no-store",
-  });
-  return handleResponse<AssetTelemetrySummary>(res);
+  return apiFetch<AssetTelemetrySummary>(
+    `/api/v2/telemetry/assets/${encodeURIComponent(assetId)}/latest`,
+    { cache: "no-store" }
+  );
 }
 
 export async function triggerTelemetrySimulation(condition?: string): Promise<any> {
   const query = condition ? `?condition=${encodeURIComponent(condition)}` : "";
-  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/simulate${query}`, {
-    method: "POST",
-  });
-  return handleResponse<any>(res);
+  return apiFetch<any>(`/api/v2/telemetry/simulate${query}`, { method: "POST" });
 }
 
 export async function fetchTelemetryHealth(): Promise<any> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/telemetry/health`, { cache: "no-store" });
-  return handleResponse<any>(res);
+  return apiFetch<any>("/api/v2/telemetry/health", { cache: "no-store" });
 }
 
 export async function fetchAssetDiagnosticSummary(assetId: string): Promise<DiagnosticSummary> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/assets/${encodeURIComponent(assetId)}/summary`, {
-    cache: "no-store",
-  });
-  return handleResponse<DiagnosticSummary>(res);
+  return apiFetch<DiagnosticSummary>(
+    `/api/v2/diagnostics/assets/${encodeURIComponent(assetId)}/summary`,
+    { cache: "no-store" }
+  );
 }
 
 export async function fetchConditionTrends(assetId: string, limit = 50): Promise<{ asset_id: string; trends: any[] }> {
-  const res = await fetch(
-    `${API_BASE_URL}/api/v2/diagnostics/assets/${encodeURIComponent(assetId)}/trends?limit=${limit}`,
+  return apiFetch<{ asset_id: string; trends: any[] }>(
+    `/api/v2/diagnostics/assets/${encodeURIComponent(assetId)}/trends?limit=${limit}`,
     { cache: "no-store" }
   );
-  return handleResponse<{ asset_id: string; trends: any[] }>(res);
 }
 
 export async function fetchAlerts(assetId?: string, statusFilter?: string): Promise<AlertRecord[]> {
-  let url = `${API_BASE_URL}/api/v2/diagnostics/alerts?`;
+  let url = `/api/v2/diagnostics/alerts?`;
   if (assetId) url += `asset_id=${encodeURIComponent(assetId)}&`;
   if (statusFilter) url += `status_filter=${encodeURIComponent(statusFilter)}&`;
-  const res = await fetch(url, { cache: "no-store" });
-  return handleResponse<AlertRecord[]>(res);
+  return apiFetch<AlertRecord[]>(url, { cache: "no-store" });
 }
 
 export async function acknowledgeAlert(alertId: string, acknowledgedBy = "Operator"): Promise<AlertRecord> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/alerts/${encodeURIComponent(alertId)}/acknowledge`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ acknowledged_by: acknowledgedBy }),
-  });
-  return handleResponse<AlertRecord>(res);
+  return apiFetch<AlertRecord>(
+    `/api/v2/diagnostics/alerts/${encodeURIComponent(alertId)}/acknowledge`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ acknowledged_by: acknowledgedBy }),
+    }
+  );
 }
 
 export async function resolveAlert(alertId: string, resolvedBy = "Maintainer", notes = ""): Promise<AlertRecord> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/alerts/${encodeURIComponent(alertId)}/resolve`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ resolved_by: resolvedBy, resolution_notes: notes }),
-  });
-  return handleResponse<AlertRecord>(res);
+  return apiFetch<AlertRecord>(
+    `/api/v2/diagnostics/alerts/${encodeURIComponent(alertId)}/resolve`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resolved_by: resolvedBy, resolution_notes: notes }),
+    }
+  );
 }
 
 export async function explainAi4i(inputData: Record<string, any>): Promise<ModelExplanation> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/diagnostics/explain/ai4i`, {
+  return apiFetch<ModelExplanation>("/api/v2/diagnostics/explain/ai4i", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(inputData),
   });
-  return handleResponse<ModelExplanation>(res);
 }
 
 export async function explainCwru(
   featuresDict: CWRU16Features | Record<string, number>,
   modelId = "cwru_bearing_fault_4class_rf_v1"
 ): Promise<ModelExplanation> {
-  const res = await fetch(
-    `${API_BASE_URL}/api/v2/diagnostics/explain/cwru?model_id=${encodeURIComponent(modelId)}`,
+  return apiFetch<ModelExplanation>(
+    `/api/v2/diagnostics/explain/cwru?model_id=${encodeURIComponent(modelId)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(featuresDict),
     }
   );
-  return handleResponse<ModelExplanation>(res);
 }
 
 export async function predictRUL(
@@ -677,12 +828,11 @@ export async function predictRUL(
   features?: Record<string, number>,
   bearingId = "B1"
 ): Promise<RULPredictionResult> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/rul/predict`, {
+  return apiFetch<RULPredictionResult>("/api/v2/rul/predict", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ asset_id: assetId, bearing_id: bearingId, features }),
   });
-  return handleResponse<RULPredictionResult>(res);
 }
 
 export async function fetchRULTrajectory(
@@ -690,39 +840,12 @@ export async function fetchRULTrajectory(
   totalHours = 700,
   points = 40
 ): Promise<{ status: string; asset_id: string; total_operating_hours: number; trajectory: DegradationTrajectoryPoint[] }> {
-  const res = await fetch(
-    `${API_BASE_URL}/api/v2/rul/trajectory/${encodeURIComponent(assetId)}?total_hours=${totalHours}&points=${points}`,
+  return apiFetch<{ status: string; asset_id: string; total_operating_hours: number; trajectory: DegradationTrajectoryPoint[] }>(
+    `/api/v2/rul/trajectory/${encodeURIComponent(assetId)}?total_hours=${totalHours}&points=${points}`,
     { cache: "no-store" }
   );
-  return handleResponse<{ status: string; asset_id: string; total_operating_hours: number; trajectory: DegradationTrajectoryPoint[] }>(res);
 }
 
 export async function fetchRULBenchmarks(): Promise<any> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/rul/benchmarks`, { cache: "no-store" });
-  return handleResponse<any>(res);
+  return apiFetch<any>("/api/v2/rul/benchmarks", { cache: "no-store" });
 }
-
-export async function loginUser(username: string, password: string): Promise<LoginResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
-  });
-  return handleResponse<LoginResponse>(res);
-}
-
-export async function fetchCurrentUser(token: string): Promise<any> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return handleResponse<any>(res);
-}
-
-export async function logoutUser(token: string): Promise<any> {
-  const res = await fetch(`${API_BASE_URL}/api/v2/auth/logout`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return handleResponse<any>(res);
-}
-
