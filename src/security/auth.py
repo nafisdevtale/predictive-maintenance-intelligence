@@ -119,7 +119,7 @@ def validate_password_strength(
     return True, None
 
 
-def validate_production_security_configuration() -> None:
+def validate_production_security_configuration(require_bootstrap_passwords: bool = True) -> None:
     """
     Enforces strict production security configuration when ENVIRONMENT=production.
     Prevents application startup if default secrets or weak credentials are detected.
@@ -143,6 +143,9 @@ def validate_production_security_configuration() -> None:
             "FATAL: Production startup aborted: Insecure or default JWT_SECRET_KEY. "
             "A high-entropy secret (minimum 32 characters) must be configured in environment variables."
         )
+
+    if not require_bootstrap_passwords:
+        return
 
     # 2. BOOTSTRAP_ADMIN_PASSWORD validation
     admin_pwd = os.environ.get("BOOTSTRAP_ADMIN_PASSWORD", "")
@@ -284,16 +287,6 @@ def verify_access_token(token: str, secret_key: Optional[str] = None) -> Optiona
     if not hmac.compare_digest(signature, expected_sig):
         return None
 
-    # Check durable database revocation by token hash
-    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    try:
-        rev_repo = TokenRevocationRepository()
-        if rev_repo.is_revoked(jti="", token_hash=token_hash):
-            _TOKEN_REVOCATION_BLOCKLIST.add(token)
-            return None
-    except Exception:
-        pass
-
     # Decode payload
     try:
         rem = len(payload_b64) % 4
@@ -308,13 +301,14 @@ def verify_access_token(token: str, secret_key: Optional[str] = None) -> Optiona
     if alg != "HS256":
         return None
 
-    # Enforce token ID (jti) presence and check revocation
+    # Enforce token ID (jti) presence and check durable revocation by jti or token hash
     jti = payload.get("jti")
     if not jti:
         return None
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     try:
         rev_repo = TokenRevocationRepository()
-        if rev_repo.is_revoked(jti=jti):
+        if rev_repo.is_revoked(jti=jti, token_hash=token_hash):
             _TOKEN_REVOCATION_BLOCKLIST.add(token)
             return None
     except Exception:
@@ -371,21 +365,57 @@ def revoke_token(token: str) -> None:
 class AuthService:
     """Coordinates user authentication, token issuance, and default account seeding."""
 
-    def __init__(self, user_repo: Optional[UserRepository] = None) -> None:
+    def __init__(
+        self,
+        user_repo: Optional[UserRepository] = None,
+        auto_seed: Optional[bool] = None,
+    ) -> None:
         self.user_repo = user_repo or UserRepository()
-        validate_production_security_configuration()
-        self._seed_default_accounts()
+        if auto_seed is None:
+            auto_seed = self.user_repo.engine.backend != "postgresql"
+        validate_production_security_configuration(require_bootstrap_passwords=bool(auto_seed))
+        if auto_seed:
+            self._seed_default_accounts()
 
-    def _seed_default_accounts(self) -> None:
+    def seed_default_accounts_if_empty(self) -> bool:
+        """
+        Explicitly seeds administrator and operator accounts only when the users table is empty.
+        Never overwrites existing user accounts. Returns True if seeded, False if users already exist.
+        """
+        existing = self.user_repo.list_all()
+        if existing:
+            return False
+        self._seed_default_accounts(enforce_password_policy=self.user_repo.engine.backend == "postgresql")
+        return True
+
+    def _seed_default_accounts(self, enforce_password_policy: bool = False) -> None:
         """
         Seeds administrator and operator accounts if users table is empty.
         Reads bootstrap secrets from environment variables outside source code.
         """
         existing = self.user_repo.list_all()
         if not existing:
-            # Read bootstrap secrets from external environment variables
-            admin_pwd = os.environ.get("BOOTSTRAP_ADMIN_PASSWORD", "AdminPass123!")
-            op_pwd = os.environ.get("BOOTSTRAP_OPERATOR_PASSWORD", "OperatorPass123!")
+            if enforce_password_policy:
+                admin_pwd = os.environ.get("BOOTSTRAP_ADMIN_PASSWORD", "")
+                is_valid_admin, admin_err = validate_password_strength(
+                    admin_pwd, min_length=NIST_MIN_PASSWORD_LENGTH_SINGLE_FACTOR
+                )
+                if not is_valid_admin:
+                    raise RuntimeError(
+                        f"Bootstrap aborted: Invalid or missing BOOTSTRAP_ADMIN_PASSWORD. {admin_err}"
+                    )
+                op_pwd = os.environ.get("BOOTSTRAP_OPERATOR_PASSWORD", "")
+                is_valid_op, op_err = validate_password_strength(
+                    op_pwd, min_length=NIST_MIN_PASSWORD_LENGTH_SINGLE_FACTOR
+                )
+                if not is_valid_op:
+                    raise RuntimeError(
+                        f"Bootstrap aborted: Invalid or missing BOOTSTRAP_OPERATOR_PASSWORD. {op_err}"
+                    )
+            else:
+                # Read bootstrap secrets from external environment variables
+                admin_pwd = os.environ.get("BOOTSTRAP_ADMIN_PASSWORD", "AdminPass123!")
+                op_pwd = os.environ.get("BOOTSTRAP_OPERATOR_PASSWORD", "OperatorPass123!")
 
             # Check if running in production mode without explicit configuration
             is_prod = os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
@@ -469,12 +499,12 @@ def reset_auth_service() -> None:
 
 def get_auth_service() -> AuthService:
     global _AUTH_SERVICE
-    from src.storage.db import get_database_path
+    from src.storage.db import get_expected_database_identity
 
-    expected_path = get_database_path().resolve(strict=False)
+    expected_identity = get_expected_database_identity()
     if (
         _AUTH_SERVICE is None
-        or _AUTH_SERVICE.user_repo.engine.db_path.resolve(strict=False) != expected_path
+        or _AUTH_SERVICE.user_repo.engine.target_identity() != expected_identity
     ):
         _AUTH_SERVICE = AuthService()
     return _AUTH_SERVICE
