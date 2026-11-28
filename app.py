@@ -21,6 +21,7 @@ from src.config import (
     METRICS_REPORT_PATH,
     OUTPUTS_DIR,
     SAFETY_DISCLAIMER,
+    is_cwru_research_enabled,
 )
 from src.inference import (
     get_inference_engine,
@@ -35,7 +36,7 @@ from src.telemetry.router import telemetry_router
 from src.diagnostics.router import diagnostics_router
 from src.rul.router import rul_router
 from src.security.auth import UserRole
-from src.security.middleware import require_role
+from src.security.middleware import require_cwru_research_enabled, require_role
 from src.security.router import auth_router
 from src.observability.metrics import observability_router
 from src.registry import (
@@ -55,7 +56,7 @@ from src.registry import (
     get_model_registry,
     get_schema_registry,
 )
-from src.schemas import InferenceRequest
+from src.schemas import InferenceRequest, SensorInputSchema
 from src.simulator.stream import (
     VALID_MACHINE_TYPES,
     VALID_SCENARIOS,
@@ -143,39 +144,8 @@ app.add_middleware(
 
 
 # -------------------------------------------------------------
-# Pydantic Request / Response Schemas
+# Pydantic Request / Response Schemas (SensorInputSchema imported from src.schemas)
 # -------------------------------------------------------------
-class SensorInputSchema(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    machine_type: Literal["L", "M", "H"] = Field(..., alias="Type")
-    air_temp: float = Field(..., alias="Air temperature [K]", ge=250.0, le=350.0, allow_inf_nan=False)
-    process_temp: float = Field(..., alias="Process temperature [K]", ge=250.0, le=350.0, allow_inf_nan=False)
-    rotational_speed: float = Field(..., alias="Rotational speed [rpm]", ge=500.0, le=4000.0, allow_inf_nan=False)
-    torque: float = Field(..., alias="Torque [Nm]", ge=0.0, le=150.0, allow_inf_nan=False)
-    tool_wear: float = Field(..., alias="Tool wear [min]", ge=0.0, le=500.0, allow_inf_nan=False)
-
-    @model_validator(mode="after")
-    def validate_ai4i_temperatures(self) -> "SensorInputSchema":
-        # AI4I benchmark specific physical constraint: process temp cannot be lower than ambient air temp
-        if self.process_temp < self.air_temp:
-            raise ValueError(
-                "Physical plausibility violation (AI4I benchmark): Process temperature cannot be lower than "
-                "ambient Air temperature during active milling operations."
-            )
-        return self
-
-    def to_reading_dict(self) -> Dict[str, Any]:
-        return {
-            "Type": self.machine_type,
-            "Air temperature [K]": self.air_temp,
-            "Process temperature [K]": self.process_temp,
-            "Rotational speed [rpm]": self.rotational_speed,
-            "Torque [Nm]": self.torque,
-            "Tool wear [min]": self.tool_wear,
-        }
-
-
 class SimulatorInitRequest(BaseModel):
     scenario: Literal["normal", "elevated_load", "thermal_stress", "high_tool_wear"] = "normal"
     machine_type: Literal["L", "M", "H"] = "L"
@@ -443,7 +413,7 @@ def get_v2_platform_config(
     Returns platform multi-dataset configuration, active tracks, and research-mode gating status.
     Requires VIEWER or higher.
     """
-    cwru_enabled = os.environ.get("ENABLE_CWRU_RESEARCH_INFERENCE", "false").lower() in ("true", "1")
+    cwru_enabled = is_cwru_research_enabled()
     return {
         "service": "Predictive Maintenance Intelligence API v2",
         "version": "2.0.0",
@@ -536,16 +506,9 @@ def unified_predict(
     # 1. Enforce research-mode gating for CWRU
     target_dataset = resolve_dataset_id(req.dataset_id)
     target_track = resolve_track_id(req.model_track_id) if req.model_track_id else None
-    cwru_env_enabled = os.environ.get("ENABLE_CWRU_RESEARCH_INFERENCE", "false").lower() in ("true", "1")
     is_cwru_target = target_dataset == "cwru_bearing" or target_track == "cwru_bearing_fault"
-    if is_cwru_target and not cwru_env_enabled:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "CWRU research inference is disabled by configuration (ENABLE_CWRU_RESEARCH_INFERENCE=false). "
-                "Research benchmark models require explicit activation for local testing."
-            ),
-        )
+    if is_cwru_target:
+        require_cwru_research_enabled()
 
     # 2. Execute track-aware inference
     try:
