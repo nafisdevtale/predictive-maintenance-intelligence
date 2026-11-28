@@ -1487,7 +1487,8 @@ export function DiagnosticsView({
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
