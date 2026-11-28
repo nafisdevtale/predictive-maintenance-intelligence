@@ -95,7 +95,7 @@ class DiagnosticService:
             asset_id=asset_id,
             timestamp=datetime.now(timezone.utc).isoformat(),
             operating_status=status_str,
-            data_quality_status=latest_telemetry.get("data_quality", {}).get("status", "GOOD"),
+            data_quality_status=latest_telemetry.get("data_quality", {}).get("status", "UNKNOWN"),
             current_anomaly_level=current_level,
             current_anomaly_score=current_score,
             active_alerts_count=len(unresolved_alerts),
