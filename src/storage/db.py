@@ -15,15 +15,16 @@ import sqlite3
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
-from src.storage.postgres_migrations import (
-    REQUIRED_APPLICATION_TABLES as _REQUIRED_TABLES_TUPLE,
-    apply_postgres_migrations,
+from src.storage.postgres_schema import (
+    REQUIRED_APPLICATION_TABLES as _REQUIRED_TABLES_LIST,
+    SchemaIncompatibleError,
+    apply_postgres_migrations_on_connection,
     validate_postgres_schema,
 )
 
 DATABASE_FILE = Path(os.environ.get("DATABASE_PATH", "data/production_maintenance.db"))
 
-REQUIRED_APPLICATION_TABLES: List[str] = list(_REQUIRED_TABLES_TUPLE)
+REQUIRED_APPLICATION_TABLES: List[str] = list(_REQUIRED_TABLES_LIST)
 
 
 class DatabaseConfigurationError(RuntimeError):
@@ -52,7 +53,7 @@ def get_database_url() -> Optional[str]:
     return stripped or None
 
 
-def sanitize_database_url(url: Optional[str]) -> str:
+def redact_database_url(url: Optional[str]) -> str:
     """Returns a credential-free host/database representation safe for logs and health diagnostics."""
     if not url:
         return "<unset>"
@@ -65,6 +66,9 @@ def sanitize_database_url(url: Optional[str]) -> str:
         return f"{scheme}://{host}{port}/{db_name}"
     except Exception:
         return "<invalid-database-url>"
+
+
+sanitize_database_url = redact_database_url
 
 
 def validate_postgres_url(url: Optional[str]) -> str:
@@ -114,14 +118,20 @@ def resolve_database_config(
     - In production (ENVIRONMENT=production or IS_PRODUCTION=true), a valid PostgreSQL
       DATABASE_URL is strictly required. SQLite fallback is prohibited and fails closed.
     - In local development / test environments, PostgreSQL is used if DATABASE_URL (or
-      backend='postgres') is configured; otherwise SQLite is retained.
+      backend='postgresql'/'postgres') is configured; otherwise SQLite is retained.
     """
     is_prod = is_production_environment()
-    explicit_backend = backend.strip().lower() if isinstance(backend, str) and backend.strip() else None
-    if explicit_backend is not None and explicit_backend not in ("sqlite", "postgres"):
-        raise DatabaseConfigurationError(
-            f"Unsupported database backend '{explicit_backend}': expected 'sqlite' or 'postgres'."
-        )
+    explicit_backend: Optional[str] = None
+    if isinstance(backend, str) and backend.strip():
+        norm = backend.strip().lower()
+        if norm in ("postgres", "postgresql"):
+            explicit_backend = "postgresql"
+        elif norm == "sqlite":
+            explicit_backend = "sqlite"
+        else:
+            raise DatabaseConfigurationError(
+                f"Unsupported database backend '{norm}': expected 'sqlite' or 'postgresql'."
+            )
 
     effective_url = database_url.strip() if isinstance(database_url, str) and database_url.strip() else None
     if effective_url is None and database_url is None:
@@ -139,18 +149,27 @@ def resolve_database_config(
                 "No fallback to local SQLite or temporary storage is permitted."
             )
         validated_url = validate_postgres_url(effective_url)
-        return "postgres", None, validated_url
+        return "postgresql", None, validated_url
 
-    if explicit_backend == "postgres" or (explicit_backend is None and effective_url is not None):
+    if explicit_backend == "postgresql" or (explicit_backend is None and effective_url is not None):
         if not effective_url:
             raise DatabaseConfigurationError(
                 "PostgreSQL backend selected, but DATABASE_URL is missing or empty."
             )
         validated_url = validate_postgres_url(effective_url)
-        return "postgres", None, validated_url
+        return "postgresql", None, validated_url
 
     resolved_path = Path(db_path) if db_path else get_database_path()
     return "sqlite", resolved_path, None
+
+
+def get_expected_database_identity() -> Tuple[str, Optional[str]]:
+    """Returns canonical (backend, target_key) for the active environment."""
+    backend, resolved_path, resolved_url = resolve_database_config()
+    if backend == "postgresql":
+        return ("postgresql", resolved_url)
+    assert resolved_path is not None
+    return ("sqlite", str(resolved_path.resolve(strict=False)))
 
 
 def verify_volume_permissions(storage_dir: Path) -> None:
@@ -217,7 +236,7 @@ class DatabaseEngine:
         is_prod = is_production_environment()
         # Never auto-initialize schema in production or by default on PostgreSQL cold starts.
         if auto_init is None:
-            self.auto_init = False if (is_prod or self.backend == "postgres") else True
+            self.auto_init = False if (is_prod or self.backend == "postgresql") else True
         else:
             self.auto_init = auto_init
 
@@ -243,11 +262,17 @@ class DatabaseEngine:
 
     @property
     def is_postgres(self) -> bool:
-        return self.backend == "postgres"
+        return self.backend == "postgresql"
 
     @property
     def is_sqlite(self) -> bool:
         return self.backend == "sqlite"
+
+    def target_identity(self) -> Tuple[str, Optional[str]]:
+        if self.is_postgres:
+            return ("postgresql", self.database_url)
+        assert self.db_path is not None
+        return ("sqlite", str(self.db_path.resolve(strict=False)))
 
     def _connect_postgres(self, read_only: bool = False) -> Any:
         assert self.database_url is not None
@@ -319,7 +344,7 @@ class DatabaseEngine:
 
     def _init_postgres_db(self) -> Dict[str, Any]:
         with self.session(read_only=False) as conn:
-            return apply_postgres_migrations(conn)
+            return apply_postgres_migrations_on_connection(conn)
 
     def _init_db(self) -> None:
         with self.session() as conn:
@@ -492,13 +517,13 @@ class DatabaseEngine:
         """
         if self.is_postgres:
             with self.session(read_only=True) as conn:
-                info = validate_postgres_schema(conn)
+                info = validate_postgres_schema(conn, strict_version=True)
                 return {
                     "status": "HEALTHY",
-                    "backend": "postgres",
-                    "db_target": sanitize_database_url(self.database_url),
+                    "backend": "postgresql",
+                    "db_target": redact_database_url(self.database_url),
                     "tables_found": info["tables_found"],
-                    "schema_version": info["schema_version"],
+                    "schema_version": info["latest_version"],
                     "user_count": info["user_count"],
                     "deep_check": deep_check,
                 }
