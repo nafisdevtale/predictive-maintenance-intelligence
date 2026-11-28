@@ -318,6 +318,7 @@ def test_production_requires_valid_postgres_url_and_never_falls_back_to_sqlite(t
         "file:data/production_maintenance.db",
         "http://localhost:5432/neondb",
         "postgresql:///missing_host",
+        "postgresql://user:secret_pass_xyz@db.example.com/",
         "postgresql://user:secret_pass_xyz@bad host/neondb",
     ):
         if invalid_url is None:
@@ -445,19 +446,24 @@ def test_postgres_versioned_migration_idempotence_and_schema_validation(monkeypa
         with engine.get_connection() as conn:
             validate_postgres_schema(conn)
 
-    # Restore valid schema and test incompatible future migration version
+    # Restore valid schema and test incompatible migration history
     server.raw.execute("DROP TABLE anomaly_records;")
     server.raw.execute("DELETE FROM schema_migrations;")
-    # Missing version 1 in schema_migrations with existing tables -> incompatible
+    # Unversioned existing application tables without schema_migrations row -> refuse overwrite
     with pytest.raises(SchemaIncompatibleError, match="Missing recorded schema_migrations"):
-        with engine.get_connection() as conn:
+        # Recreate complete tables without migration record
+        server2 = _FakePostgresServer()
+        monkeypatch.setattr(db_mod.psycopg, "connect", server2.connect)
+        apply_postgres_migrations(DatabaseEngine(database_url=FAKE_NEON_URL))
+        server2.raw.execute("DELETE FROM schema_migrations;")
+        with DatabaseEngine(database_url=FAKE_NEON_URL).get_connection() as conn:
             validate_postgres_schema(conn)
 
-    server.raw.execute(
+    server2.raw.execute(
         "INSERT INTO schema_migrations (version, name, applied_at) VALUES (999, 'future_schema', '2026-11-28T00:00:00Z');"
     )
     with pytest.raises(SchemaIncompatibleError, match="exceeds supported version"):
-        apply_postgres_migrations(engine)
+        apply_postgres_migrations(DatabaseEngine(database_url=FAKE_NEON_URL))
 
 
 def test_postgres_repositories_and_sql_dialect_contracts(monkeypatch):
@@ -713,3 +719,48 @@ async def test_serverless_cold_start_no_fs_writes_and_no_auto_schema_or_user_see
     assert "CREATE TABLE" not in executed_upper
     assert "INSERT INTO USERS" not in executed_upper
     assert all(conn.closed for conn in server.connections)
+
+
+def test_vercel_http_auth_reports_and_cwru_gating_on_postgres(monkeypatch):
+    server = _FakePostgresServer()
+    monkeypatch.setattr(db_mod.psycopg, "connect", server.connect)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DATABASE_URL", FAKE_NEON_URL)
+    monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", TEST_ADMIN_PWD)
+    monkeypatch.setenv("BOOTSTRAP_OPERATOR_PASSWORD", TEST_OP_PWD)
+    bootstrap_postgres_database()
+
+    monkeypatch.delenv("BOOTSTRAP_ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("BOOTSTRAP_OPERATOR_PASSWORD", raising=False)
+    monkeypatch.delenv("ENABLE_CWRU_RESEARCH_INFERENCE", raising=False)
+    reset_db_engine()
+    reset_auth_service()
+
+    with TestClient(app) as client:
+        login_res = client.post(
+            "/api/v2/auth/login",
+            json={"username": "admin", "password": TEST_ADMIN_PWD},
+        )
+        assert login_res.status_code == 200
+        token = login_res.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        assert client.get("/api/overview", headers=headers).status_code == 200
+        assert client.get("/api/model/metrics", headers=headers).status_code == 200
+        assert client.get("/api/statistics", headers=headers).status_code == 200
+        cwru_res = client.post(
+            "/api/v2/predict",
+            headers=headers,
+            json={
+                "dataset_id": "cwru_bearing",
+                "task_id": "cwru_bearing_fault_4class",
+                "records": {"rms": 0.1},
+            },
+        )
+        assert cwru_res.status_code == 403
+
+        logout_res = client.post("/api/v2/auth/logout", headers=headers)
+        assert logout_res.status_code == 200
+        assert client.get("/api/v2/auth/me", headers=headers).status_code == 401
+        assert all(conn.closed for conn in server.connections)
