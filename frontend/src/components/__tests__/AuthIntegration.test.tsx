@@ -262,7 +262,7 @@ describe("Stage 5B.2.3 Frontend Authentication Integration", () => {
     expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
   });
 
-  it("7. role-aware presentation disables OPERATOR actions for VIEWER users", async () => {
+  it("7. role-aware presentation disables MAINTAINER telemetry simulation for VIEWER users", async () => {
     window.sessionStorage.setItem(AUTH_STORAGE_KEY, "viewer_tok");
 
     global.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
@@ -286,6 +286,6 @@ describe("Stage 5B.2.3 Frontend Authentication Integration", () => {
 
     const triggerBtn = screen.getByRole("button", { name: /trigger ingestion step/i });
     expect(triggerBtn).toBeDisabled();
-    expect(triggerBtn).toHaveAttribute("title", expect.stringMatching(/OPERATOR/i));
+    expect(triggerBtn).toHaveAttribute("title", expect.stringMatching(/MAINTAINER/i));
   });
 });
