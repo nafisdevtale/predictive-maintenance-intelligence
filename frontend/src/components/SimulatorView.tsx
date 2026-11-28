@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   initializeSimulator,
   stepSimulator,
   SimulatorStepResult,
   SensorReading,
+  formatApiError,
+  isUnauthorizedError,
 } from "@/lib/api";
 import {
   Play,
@@ -41,7 +43,7 @@ interface SimulatorViewProps {
 }
 
 export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: SimulatorViewProps) {
-  const { hasRole } = useAuth();
+  const { isAuthenticated, hasRole, handleApiError } = useAuth();
   const canOperate = hasRole("OPERATOR");
   const [scenario, setScenario] = useState<string>("normal");
   const [machineType, setMachineType] = useState<string>("L");
@@ -60,32 +62,68 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
   const simStateRef = useRef(simState);
   simStateRef.current = simState;
   const isSteppingRef = useRef(false);
+  const initSeqRef = useRef(0);
 
-  // Initialize simulator
-  const handleInitialize = async (selectedScenario = scenario, selectedType = machineType) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await initializeSimulator(selectedScenario, selectedType, Date.now() % 10000);
-      setSimState(res.state);
-      setLatestStep(null);
-      setTelemetryHistory([]);
-    } catch (err: any) {
-      setError(err.message || "Failed to initialize simulator");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Initialize simulator (OPERATOR+ only)
+  const handleInitialize = useCallback(
+    async (selectedScenario = scenario, selectedType = machineType) => {
+      if (!isAuthenticated || !canOperate) {
+        return;
+      }
+      const seq = ++initSeqRef.current;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await initializeSimulator(selectedScenario, selectedType, Date.now() % 10000);
+        if (seq !== initSeqRef.current) return;
+        setSimState(res.state);
+        setLatestStep(null);
+        setTelemetryHistory([]);
+      } catch (err: unknown) {
+        if (seq !== initSeqRef.current) return;
+        handleApiError(err);
+        if (isUnauthorizedError(err)) {
+          setSimState(null);
+          setLatestStep(null);
+          setTelemetryHistory([]);
+          setIsRunning(false);
+          return;
+        }
+        setError(formatApiError(err, "Failed to initialize simulator"));
+      } finally {
+        if (seq === initSeqRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [canOperate, handleApiError, isAuthenticated, machineType, scenario]
+  );
 
   useEffect(() => {
-    handleInitialize();
+    if (!isAuthenticated) {
+      setIsRunning(false);
+      setSimState(null);
+      setLatestStep(null);
+      setTelemetryHistory([]);
+      setError(null);
+      return;
+    }
+    if (!canOperate) {
+      setIsRunning(false);
+      setSimState(null);
+      setError(null);
+      return;
+    }
+    void handleInitialize();
+    // Only re-trigger when authentication/role eligibility changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isAuthenticated, canOperate]);
 
-  // Step function with concurrency guard
-  const handleStep = async () => {
-    if (isSteppingRef.current || !simStateRef.current) return;
+  // Step function with concurrency and RBAC guard
+  const handleStep = useCallback(async () => {
+    if (!isAuthenticated || !canOperate || isSteppingRef.current || !simStateRef.current) return;
     isSteppingRef.current = true;
+    setError(null);
     try {
       const result = await stepSimulator(simStateRef.current);
       setSimState(result.next_state);
@@ -107,36 +145,46 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
         const next = [...prev, dataPoint];
         return next.length > 30 ? next.slice(next.length - 30) : next;
       });
-    } catch (err: any) {
-      setError(err.message || "Error advancing simulation step");
+    } catch (err: unknown) {
       setIsRunning(false);
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setSimState(null);
+        setLatestStep(null);
+        setTelemetryHistory([]);
+        return;
+      }
+      setError(formatApiError(err, "Error advancing simulation step"));
     } finally {
       isSteppingRef.current = false;
     }
-  };
+  }, [canOperate, handleApiError, isAuthenticated, onSessionReadingAdded]);
 
   // Interval loop
   useEffect(() => {
-    if (!isRunning) return;
+    if (!isRunning || !isAuthenticated || !canOperate) return;
 
     const timer = setInterval(() => {
-      handleStep();
+      void handleStep();
     }, stepIntervalMs);
 
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRunning, stepIntervalMs]);
+  }, [canOperate, handleStep, isAuthenticated, isRunning, stepIntervalMs]);
 
   const handleScenarioChange = (newScenario: string) => {
     setScenario(newScenario);
     setIsRunning(false);
-    handleInitialize(newScenario, machineType);
+    if (canOperate) {
+      void handleInitialize(newScenario, machineType);
+    }
   };
 
   const handleTypeChange = (newType: string) => {
     setMachineType(newType);
     setIsRunning(false);
-    handleInitialize(scenario, newType);
+    if (canOperate) {
+      void handleInitialize(scenario, newType);
+    }
   };
 
   const currentScore = latestStep?.prediction.estimated_anomaly_score ?? 0.0;
@@ -161,8 +209,20 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
         </span>
       </div>
 
+      {!canOperate && (
+        <div
+          className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs flex items-center gap-2"
+          data-testid="simulator-role-notice"
+        >
+          <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-600" />
+          <span>
+            Read-only access: Simulator initialization and stepping require OPERATOR role or higher.
+          </span>
+        </div>
+      )}
+
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs">
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs" role="alert">
           {error}
         </div>
       )}
@@ -236,21 +296,24 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
             )}
 
             <button
-              onClick={handleStep}
-              disabled={isRunning || loading || !simState}
-              className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition"
-              title="Step Single Tick"
+              type="button"
+              onClick={() => void handleStep()}
+              disabled={isRunning || loading || !simState || !canOperate}
+              className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+              title={!canOperate ? "Requires OPERATOR role or higher" : "Step Single Tick"}
             >
               <SkipForward className="w-4 h-4" />
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setIsRunning(false);
-                handleInitialize();
+                void handleInitialize();
               }}
-              className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition"
-              title="Reset Simulator"
+              disabled={loading || !canOperate}
+              className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+              title={!canOperate ? "Requires OPERATOR role or higher" : "Reset Simulator"}
             >
               <RotateCcw className="w-4 h-4" />
             </button>
