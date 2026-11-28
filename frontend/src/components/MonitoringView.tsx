@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   SimulatorStepResult,
   fetchAssetTelemetry,
   triggerTelemetrySimulation,
   AssetTelemetrySummary,
+  formatApiError,
+  isUnauthorizedError,
 } from "@/lib/api";
 import {
   Activity,
@@ -50,8 +52,8 @@ export function MonitoringView({
   activeTrack = "ai4i",
   onTrackChange,
 }: MonitoringViewProps) {
-  const { hasRole } = useAuth();
-  const canOperate = hasRole("OPERATOR");
+  const { isAuthenticated, hasRole, handleApiError } = useAuth();
+  const canMaintain = hasRole("MAINTAINER");
   const hasReadings = sessionReadings.length > 0;
 
   // Live Telemetry Stream State
@@ -59,35 +61,60 @@ export function MonitoringView({
   const [liveLoading, setLiveLoading] = useState<boolean>(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [selectedCondition, setSelectedCondition] = useState<string>("STABLE_BASELINE");
+  const [simLoading, setSimLoading] = useState<boolean>(false);
   const [simMessage, setSimMessage] = useState<string | null>(null);
+  const [simError, setSimError] = useState<string | null>(null);
 
-  const loadLiveTelemetry = async () => {
+  const loadLiveTelemetry = useCallback(async () => {
+    if (!isAuthenticated) return;
     try {
       setLiveLoading(true);
       setLiveError(null);
       const data = await fetchAssetTelemetry("PUMP-01");
       setLiveTelemetry(data);
-    } catch (err: any) {
-      setLiveError(err?.message || "Unable to fetch live asset telemetry.");
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setLiveTelemetry(null);
+        return;
+      }
+      setLiveError(formatApiError(err, "Unable to fetch live asset telemetry."));
     } finally {
       setLiveLoading(false);
     }
-  };
+  }, [handleApiError, isAuthenticated]);
 
   useEffect(() => {
-    if (activeTrack === "live") {
-      loadLiveTelemetry();
+    if (!isAuthenticated) {
+      setLiveTelemetry(null);
+      setLiveError(null);
+      setSimMessage(null);
+      setSimError(null);
+      return;
     }
-  }, [activeTrack]);
+    if (activeTrack === "live") {
+      void loadLiveTelemetry();
+    }
+  }, [activeTrack, isAuthenticated, loadLiveTelemetry]);
 
   const handleTriggerSim = async () => {
+    if (!isAuthenticated || !canMaintain || simLoading) return;
     try {
+      setSimLoading(true);
       setSimMessage(null);
+      setSimError(null);
       await triggerTelemetrySimulation(selectedCondition);
       await loadLiveTelemetry();
       setSimMessage(`Injected condition: ${selectedCondition}`);
-    } catch (e: any) {
-      setSimMessage(`Simulation failed: ${e.message}`);
+    } catch (e: unknown) {
+      handleApiError(e);
+      if (isUnauthorizedError(e)) {
+        setLiveTelemetry(null);
+        return;
+      }
+      setSimError(formatApiError(e, "Telemetry simulation failed."));
+    } finally {
+      setSimLoading(false);
     }
   };
 
@@ -331,27 +358,36 @@ export function MonitoringView({
               <button
                 type="button"
                 onClick={handleTriggerSim}
-                disabled={liveLoading || !canOperate}
-                title={!canOperate ? "Requires OPERATOR role or higher" : "Trigger ingestion step"}
+                disabled={liveLoading || simLoading || !canMaintain}
+                title={!canMaintain ? "Requires MAINTAINER role or higher" : "Trigger ingestion step"}
                 className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {liveLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                {liveLoading || simLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                 <span>Trigger Ingestion Step</span>
               </button>
 
               <button
                 type="button"
-                onClick={loadLiveTelemetry}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg inline-flex items-center gap-1 transition"
+                onClick={() => void loadLiveTelemetry()}
+                disabled={liveLoading}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg inline-flex items-center gap-1 transition disabled:opacity-50"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className={`w-3.5 h-3.5 ${liveLoading ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
               </button>
 
               {simMessage && (
                 <span className="text-xs text-emerald-600 font-medium ml-2">{simMessage}</span>
               )}
+              {simError && (
+                <span className="text-xs text-rose-600 font-medium ml-2" role="alert">{simError}</span>
+              )}
             </div>
+            {!canMaintain && (
+              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5" data-testid="telemetry-sim-role-notice">
+                Telemetry simulation triggers require MAINTAINER role or higher. Read-only live telemetry monitoring remains active.
+              </p>
+            )}
           </div>
 
           {/* Operational Metrics Cards */}
