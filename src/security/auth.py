@@ -471,7 +471,10 @@ def get_auth_service() -> AuthService:
     global _AUTH_SERVICE
     from src.storage.db import get_database_path
 
-    expected_path = get_database_path()
-    if _AUTH_SERVICE is None or _AUTH_SERVICE.user_repo.engine.db_path != expected_path:
+    expected_path = get_database_path().resolve(strict=False)
+    if (
+        _AUTH_SERVICE is None
+        or _AUTH_SERVICE.user_repo.engine.db_path.resolve(strict=False) != expected_path
+    ):
         _AUTH_SERVICE = AuthService()
     return _AUTH_SERVICE
