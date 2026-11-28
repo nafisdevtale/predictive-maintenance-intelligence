@@ -461,8 +461,17 @@ class AuthService:
 _AUTH_SERVICE: Optional[AuthService] = None
 
 
+def reset_auth_service() -> None:
+    """Resets the cached AuthService singleton so callers rebind to active DATABASE_PATH."""
+    global _AUTH_SERVICE
+    _AUTH_SERVICE = None
+
+
 def get_auth_service() -> AuthService:
     global _AUTH_SERVICE
-    if _AUTH_SERVICE is None:
+    from src.storage.db import get_database_path
+
+    expected_path = get_database_path()
+    if _AUTH_SERVICE is None or _AUTH_SERVICE.user_repo.engine.db_path != expected_path:
         _AUTH_SERVICE = AuthService()
     return _AUTH_SERVICE
