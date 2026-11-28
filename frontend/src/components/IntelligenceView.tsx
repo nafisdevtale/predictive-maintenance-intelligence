@@ -52,6 +52,125 @@ interface IntelligenceViewProps {
   onTrackChange?: (track: "ai4i" | "cwru" | "live" | "operational") => void;
 }
 
+const CORE_EVALUATION_METRIC_KEYS = [
+  "average_precision_pr_auc",
+  "roc_auc",
+  "precision",
+  "recall",
+  "f1_score",
+  "f2_score",
+] as const;
+
+type CoreMetricKey = (typeof CORE_EVALUATION_METRIC_KEYS)[number];
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function formatFixed(value: unknown, digits: number, fallback = "—"): string {
+  return isFiniteNumber(value) ? value.toFixed(digits) : fallback;
+}
+
+function formatPercent(value: unknown, digits = 1, fallback = "—"): string {
+  return isFiniteNumber(value) ? `${(value * 100).toFixed(digits)}%` : fallback;
+}
+
+function formatLocaleNumber(value: unknown, fallback = "—"): string {
+  return isFiniteNumber(value) ? value.toLocaleString() : fallback;
+}
+
+function formatExponential(value: unknown, digits = 2, fallback = "—"): string {
+  return isFiniteNumber(value) ? value.toExponential(digits) : fallback;
+}
+
+function readFiniteMetric(bucket: unknown, key: CoreMetricKey): number | null {
+  if (!isPlainRecord(bucket)) {
+    return null;
+  }
+  const value = bucket[key];
+  return isFiniteNumber(value) ? value : null;
+}
+
+function extractMetricValues(bucket: unknown) {
+  return {
+    recall: readFiniteMetric(bucket, "recall"),
+    precision: readFiniteMetric(bucket, "precision"),
+    f1: readFiniteMetric(bucket, "f1_score"),
+    f2: readFiniteMetric(bucket, "f2_score"),
+    prAuc: readFiniteMetric(bucket, "average_precision_pr_auc"),
+    rocAuc: readFiniteMetric(bucket, "roc_auc"),
+  };
+}
+
+function validateThresholdBucket(bucket: unknown, label: string, issues: string[]): void {
+  if (!isPlainRecord(bucket)) {
+    issues.push(`Missing ${label}`);
+    return;
+  }
+  for (const key of CORE_EVALUATION_METRIC_KEYS) {
+    if (!isFiniteNumber(bucket[key])) {
+      issues.push(`${label}.${key} is missing or non-finite`);
+    }
+  }
+}
+
+function validateAi4iMetricsContract(metrics: MetricsResponse): string[] {
+  const issues: string[] = [];
+  const rawMetrics = metrics as unknown as Record<string, unknown>;
+
+  const validatePartition = (
+    partitionObj: unknown,
+    partitionName: "out_of_fold_validation_results" | "held_out_test_results",
+    isOof: boolean
+  ) => {
+    if (!isPlainRecord(partitionObj)) {
+      issues.push(`Missing ${partitionName}`);
+      return;
+    }
+
+    for (const modelKey of ["random_forest", "logistic_regression"] as const) {
+      const modelBucket = partitionObj[modelKey];
+      if (!isPlainRecord(modelBucket)) {
+        issues.push(`Missing ${partitionName}.${modelKey}`);
+        continue;
+      }
+
+      validateThresholdBucket(
+        modelBucket.default_threshold_0_5,
+        `${partitionName}.${modelKey}.default_threshold_0_5`,
+        issues
+      );
+
+      if (isOof) {
+        const f2Optimal = modelBucket.f2_optimal_threshold;
+        if (!isPlainRecord(f2Optimal)) {
+          issues.push(`Missing ${partitionName}.${modelKey}.f2_optimal_threshold`);
+        } else {
+          validateThresholdBucket(
+            f2Optimal.optimal_threshold_metrics,
+            `${partitionName}.${modelKey}.f2_optimal_threshold.optimal_threshold_metrics`,
+            issues
+          );
+        }
+      } else {
+        validateThresholdBucket(
+          modelBucket.training_selected_threshold,
+          `${partitionName}.${modelKey}.training_selected_threshold`,
+          issues
+        );
+      }
+    }
+  };
+
+  validatePartition(rawMetrics.out_of_fold_validation_results, "out_of_fold_validation_results", true);
+  validatePartition(rawMetrics.held_out_test_results, "held_out_test_results", false);
+  return issues;
+}
+
 export function IntelligenceView({
   metrics,
   stats,
@@ -162,38 +281,8 @@ export function IntelligenceView({
     );
   }
 
-  const isFiniteNumber = (value: unknown): value is number =>
-    typeof value === "number" && Number.isFinite(value);
-
-  const pickFiniteNumber = (...candidates: unknown[]): number | null => {
-    for (const candidate of candidates) {
-      if (isFiniteNumber(candidate)) {
-        return candidate;
-      }
-    }
-    return null;
-  };
-
-  const formatFixed = (value: unknown, digits: number, fallback = "—"): string =>
-    isFiniteNumber(value) ? value.toFixed(digits) : fallback;
-
-  const formatPercent = (value: unknown, digits = 1, fallback = "—"): string =>
-    isFiniteNumber(value) ? `${(value * 100).toFixed(digits)}%` : fallback;
-
-  const formatLocaleNumber = (value: unknown, fallback = "—"): string =>
-    isFiniteNumber(value) ? value.toLocaleString() : fallback;
-
-  const formatExponential = (value: unknown, digits = 2, fallback = "—"): string =>
-    isFiniteNumber(value) ? value.toExponential(digits) : fallback;
-
-  const extractMetricValues = (bucket: Record<string, unknown> | null | undefined) => ({
-    recall: pickFiniteNumber(bucket?.recall),
-    precision: pickFiniteNumber(bucket?.precision),
-    f1: pickFiniteNumber(bucket?.f1_score, bucket?.f1),
-    f2: pickFiniteNumber(bucket?.f2_score, bucket?.f2),
-    prAuc: pickFiniteNumber(bucket?.average_precision_pr_auc, bucket?.pr_auc),
-    rocAuc: pickFiniteNumber(bucket?.roc_auc),
-  });
+  const contractIssues = validateAi4iMetricsContract(metrics);
+  const hasContractError = contractIssues.length > 0;
 
   // AI4I Selected Metrics
   const oofRF =
@@ -216,12 +305,8 @@ export function IntelligenceView({
       ? metrics.held_out_test_results?.logistic_regression?.training_selected_threshold
       : metrics.held_out_test_results?.logistic_regression?.default_threshold_0_5;
 
-  const currentRF = extractMetricValues(
-    (selectedPartition === "test" ? testRF : oofRF) as Record<string, unknown> | undefined
-  );
-  const currentLR = extractMetricValues(
-    (selectedPartition === "test" ? testLR : oofLR) as Record<string, unknown> | undefined
-  );
+  const currentRF = extractMetricValues(selectedPartition === "test" ? testRF : oofRF);
+  const currentLR = extractMetricValues(selectedPartition === "test" ? testLR : oofLR);
 
   const comparisonData = [
     { metric: "Recall", rf: currentRF.recall, lr: currentLR.recall },
@@ -330,6 +415,24 @@ export function IntelligenceView({
 
           {activeSection === "models" && (
             <div className="space-y-6">
+              {hasContractError && (
+                <div
+                  role="alert"
+                  data-testid="ai4i-metrics-contract-alert"
+                  className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 space-y-1.5"
+                >
+                  <div className="flex items-center gap-2 font-semibold text-xs">
+                    <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                    <span>AI4I Evaluation Metrics Contract Incomplete or Malformed</span>
+                  </div>
+                  <p className="text-xs text-rose-800">
+                    The backend AI4I evaluation metrics response failed contract validation ({contractIssues.slice(0, 3).join("; ")}
+                    {contractIssues.length > 3 ? `; +${contractIssues.length - 3} more` : ""}). Model comparison and
+                    Production Choice recommendations cannot be validated until canonical metrics are restored.
+                  </p>
+                </div>
+              )}
+
               {/* Filter Controls */}
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4 text-xs">
                 <div className="flex items-center gap-3">
@@ -385,16 +488,29 @@ export function IntelligenceView({
                     <span className="text-[10px] font-mono text-slate-400">Random Forest vs Logistic Regression</span>
                   </div>
                   <div className="h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={comparisonData}>
-                        <XAxis dataKey="metric" tick={{ fontSize: 11 }} />
-                        <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} />
-                        <Tooltip />
-                        <Legend wrapperStyle={{ fontSize: "11px" }} />
-                        <Bar dataKey="rf" name="Random Forest (Pipeline)" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="lr" name="Logistic Regression" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                    {hasContractError ? (
+                      <div
+                        data-testid="ai4i-comparison-unavailable"
+                        className="h-full flex flex-col items-center justify-center rounded-lg border border-dashed border-rose-200 bg-rose-50/40 p-6 text-center text-xs text-rose-800"
+                      >
+                        <AlertTriangle className="w-5 h-5 text-rose-500 mb-2" />
+                        <p className="font-semibold">Model comparison chart unavailable</p>
+                        <p className="text-[11px] text-rose-700 mt-1">
+                          Required canonical OOF or held-out evaluation metrics are missing or invalid.
+                        </p>
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={comparisonData}>
+                          <XAxis dataKey="metric" tick={{ fontSize: 11 }} />
+                          <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} />
+                          <Tooltip />
+                          <Legend wrapperStyle={{ fontSize: "11px" }} />
+                          <Bar dataKey="rf" name="Random Forest (Pipeline)" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="lr" name="Logistic Regression" fill="#94a3b8" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
                   </div>
                 </div>
 
@@ -402,15 +518,30 @@ export function IntelligenceView({
                   <h3 className="text-sm font-semibold text-slate-900 pb-2 border-b border-slate-100">
                     Model Selection Decision
                   </h3>
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <span>Production Choice: Random Forest</span>
+                  {hasContractError ? (
+                    <div
+                      data-testid="ai4i-production-choice-unavailable"
+                      className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs space-y-1.5 text-amber-900"
+                    >
+                      <div className="flex items-center gap-1.5 font-bold text-amber-800">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                        <span>Model Comparison Unavailable</span>
+                      </div>
+                      <p className="text-[11px] text-amber-900/90 leading-relaxed">
+                        Production Choice recommendation cannot be displayed because required AI4I evaluation metrics are incomplete or malformed.
+                      </p>
                     </div>
-                    <p className="text-[11px] text-emerald-900/90 leading-relaxed">
-                      Random Forest captured non-linear interactions between tool wear and torque, delivering superior PR-AUC ({formatFixed(currentRF.prAuc, 3)} vs {formatFixed(currentLR.prAuc, 3)}).
-                    </p>
-                  </div>
+                  ) : (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs space-y-1.5">
+                      <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>Production Choice: Random Forest</span>
+                      </div>
+                      <p className="text-[11px] text-emerald-900/90 leading-relaxed">
+                        Random Forest captured non-linear interactions between tool wear and torque, delivering superior PR-AUC ({formatFixed(currentRF.prAuc, 3)} vs {formatFixed(currentLR.prAuc, 3)}).
+                      </p>
+                    </div>
+                  )}
 
                   <div className="space-y-2 text-xs">
                     <div className="flex justify-between py-1 border-b border-slate-100">
@@ -419,15 +550,21 @@ export function IntelligenceView({
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-100">
                       <span className="text-slate-500">Recall @ Cutoff:</span>
-                      <span className="font-mono font-bold text-emerald-600">{formatPercent(currentRF.recall, 1)}</span>
+                      <span className="font-mono font-bold text-emerald-600">
+                        {hasContractError ? "—" : formatPercent(currentRF.recall, 1)}
+                      </span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-100">
                       <span className="text-slate-500">Precision @ Cutoff:</span>
-                      <span className="font-mono font-bold text-slate-800">{formatPercent(currentRF.precision, 1)}</span>
+                      <span className="font-mono font-bold text-slate-800">
+                        {hasContractError ? "—" : formatPercent(currentRF.precision, 1)}
+                      </span>
                     </div>
                     <div className="flex justify-between py-1">
                       <span className="text-slate-500">ROC-AUC:</span>
-                      <span className="font-mono font-bold text-indigo-600">{formatFixed(currentRF.rocAuc, 4)}</span>
+                      <span className="font-mono font-bold text-indigo-600">
+                        {hasContractError ? "—" : formatFixed(currentRF.rocAuc, 4)}
+                      </span>
                     </div>
                   </div>
                 </div>
