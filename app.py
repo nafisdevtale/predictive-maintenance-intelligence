@@ -6,6 +6,7 @@ Provides stateless condition monitoring, live simulation stepping, and analytica
 
 from contextlib import asynccontextmanager
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
@@ -64,17 +65,39 @@ from src.simulator.stream import (
     step_simulation,
 )
 
+from src.storage.db import (
+    get_database_url,
+    get_db_engine,
+    get_safe_startup_diagnostics,
+    is_production_environment,
+)
+
+logger = logging.getLogger("uvicorn.error")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 0. Emit safe, credential-free startup environment diagnostics
+    startup_diag = get_safe_startup_diagnostics()
+    logger.info(
+        "Startup diagnostics: vercel_production_detected=%s environment_present=%s "
+        "vercel_env_present=%s vercel_env=%s database_url_present=%s selected_backend=%s",
+        startup_diag["vercel_production_detected"],
+        startup_diag["environment_present"],
+        startup_diag["vercel_env_present"],
+        startup_diag["vercel_env"],
+        startup_diag["database_url_present"],
+        startup_diag["selected_backend"],
+    )
+
     # 1. Enforce strict production security configuration
     from src.security.auth import validate_production_security_configuration
-    from src.storage.db import get_database_url, get_db_engine, is_production_environment
 
     is_prod = is_production_environment()
     # In serverless production, account bootstrap happens via CLI rather than web cold starts.
     validate_production_security_configuration(require_bootstrap_passwords=False)
 
-    # 2. Database validation (fail closed in production; never auto-create PostgreSQL schema on cold start)
+    # 2. Database validation (fail closed in production; never fall back to SQLite or auto-create schema)
     if is_prod:
         engine = get_db_engine(require_existing=True, auto_init=False)
         engine.check_database_health(deep_check=True)
@@ -99,10 +122,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-is_prod = (
-    os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
-    or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
-)
+is_prod = is_production_environment()
 
 app = FastAPI(
     title="Predictive Maintenance Intelligence API",
