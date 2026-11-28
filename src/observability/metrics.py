@@ -14,8 +14,21 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from src.registry import get_dataset_registry, get_model_registry
 from src.security.auth import UserRole
 from src.security.middleware import require_role
-from src.storage.db import get_db_engine
+from src.storage.db import (
+    DatabaseConfigurationError,
+    SchemaIncompatibleError,
+    get_database_url,
+    get_db_engine,
+    is_production_environment,
+    redact_database_url,
+)
 from src.telemetry.service import get_telemetry_service
+
+try:
+    import psycopg
+    _PSYCOPG_ERROR: tuple[type[BaseException], ...] = (psycopg.Error,)
+except ImportError:  # pragma: no cover
+    _PSYCOPG_ERROR = ()
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -75,17 +88,20 @@ def readiness_probe(response: Response) -> Dict[str, Any]:
 
     # 1. Database Check (Core application tables and accessibility without auto-initialising in production)
     try:
-        is_prod = (
-            os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
-            or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
-        )
+        is_prod = is_production_environment()
         # auto_init=False in production ensures readiness check does NOT silently create a missing DB
         engine = get_db_engine(auto_init=False if is_prod else None)
         db_status = engine.check_database_health(deep_check=False)
         checks["database"] = f"HEALTHY ({db_status['tables_found']} tables verified)"
+    except DatabaseConfigurationError as e:
+        logger.error("Readiness database check failed - invalid or missing production configuration: %s", e)
+        checks["database"] = "UNHEALTHY: Database configuration invalid or missing"
     except FileNotFoundError as e:
         logger.error("Readiness database check failed - missing or uninitialized database: %s", e)
         checks["database"] = "UNHEALTHY: Database missing or uninitialized"
+    except SchemaIncompatibleError as e:
+        logger.error("Readiness database check failed - schema incomplete or incompatible: %s", e)
+        checks["database"] = "UNHEALTHY: Database schema incomplete"
     except RuntimeError as e:
         logger.error("Readiness database check failed - database runtime error: %s", e)
         err_msg = str(e).lower()
@@ -95,6 +111,17 @@ def readiness_probe(response: Response) -> Dict[str, Any]:
             checks["database"] = "UNHEALTHY: Database integrity check failed"
         else:
             checks["database"] = "UNHEALTHY: Database storage inaccessible"
+    except _PSYCOPG_ERROR as e:
+        sqlstate = getattr(e, "sqlstate", None)
+        logger.error(
+            "Readiness database check failed - postgresql error (type=%s sqlstate=%s)",
+            type(e).__name__,
+            sqlstate,
+        )
+        if sqlstate in ("42P01", "42703", "3F000"):
+            checks["database"] = "UNHEALTHY: Database schema incomplete"
+        else:
+            checks["database"] = "UNHEALTHY: Database connection unavailable"
     except (sqlite3.DatabaseError, sqlite3.OperationalError) as e:
         logger.error("Readiness database check failed - sqlite storage/integrity error: %s", e)
         err_msg = str(e).lower()
@@ -106,7 +133,11 @@ def readiness_probe(response: Response) -> Dict[str, Any]:
         logger.error("Readiness database check failed - storage permission error: %s", e)
         checks["database"] = "UNHEALTHY: Database storage inaccessible"
     except Exception as e:
-        logger.error("Readiness database check failed - unexpected error: %s", e)
+        safe_msg = str(e)
+        raw_url = get_database_url()
+        if raw_url:
+            safe_msg = safe_msg.replace(raw_url, redact_database_url(raw_url))
+        logger.error("Readiness database check failed - unexpected error (%s): %s", type(e).__name__, safe_msg)
         checks["database"] = "UNHEALTHY: Database storage inaccessible"
 
     # 2. Model Registry Check (Lightweight in-memory check without disk deserialization)
