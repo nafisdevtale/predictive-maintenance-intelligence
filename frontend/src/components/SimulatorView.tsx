@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
   initializeSimulator,
   stepSimulator,
@@ -40,6 +41,8 @@ interface SimulatorViewProps {
 }
 
 export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: SimulatorViewProps) {
+  const { hasRole } = useAuth();
+  const canOperate = hasRole("OPERATOR");
   const [scenario, setScenario] = useState<string>("normal");
   const [machineType, setMachineType] = useState<string>("L");
   const [isRunning, setIsRunning] = useState<boolean>(false);
@@ -217,8 +220,9 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
             {!isRunning ? (
               <button
                 onClick={() => setIsRunning(true)}
-                disabled={loading || !simState}
-                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-3 rounded-lg text-xs shadow-sm transition"
+                disabled={loading || !simState || !canOperate}
+                title={!canOperate ? "Requires OPERATOR role or higher" : "Start simulation"}
+                className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-3 rounded-lg text-xs shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Play className="w-3.5 h-3.5" /> Start
               </button>

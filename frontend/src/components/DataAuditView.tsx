@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
   SimulatorStepResult,
   OverviewResponse,
@@ -52,6 +53,8 @@ export function DataAuditView({
   const [models, setModels] = useState<V2ModelRecord[]>([]);
   const [schemas, setSchemas] = useState<V2SchemaRecord[]>([]);
   const [auditRecords, setAuditRecords] = useState<V2AuditRecord[]>([]);
+  const { hasRole } = useAuth();
+  const canViewAuditTrail = hasRole("ADMIN");
   const [loadingRegistries, setLoadingRegistries] = useState<boolean>(false);
 
   const loadRegistryData = async () => {
@@ -61,7 +64,9 @@ export function DataAuditView({
         fetchV2Datasets().catch(() => ({ datasets: [] })),
         fetchV2Models().catch(() => ({ models: [] })),
         fetchV2Schemas().catch(() => ({ schemas: [] })),
-        fetchV2AuditTrail().catch(() => ({ audit_records: [] })),
+        canViewAuditTrail
+          ? fetchV2AuditTrail().catch(() => ({ audit_records: [] }))
+          : Promise.resolve({ audit_records: [] }),
       ]);
       setDatasets(dRes.datasets);
       setModels(mRes.models);
