@@ -180,7 +180,11 @@ def readiness_probe(response: Response) -> Dict[str, Any]:
 def get_metrics(
     current_user: Dict[str, Any] = Depends(require_role(UserRole.MAINTAINER)),
 ) -> Dict[str, Any]:
-    """Returns structured runtime operational and ML telemetry metrics."""
+    """
+    Returns structured runtime operational and ML telemetry metrics.
+    Distinguishes durable registry counts (assets/sensors) from process-local
+    transient counters, sliding buffers, and per-instance rate-limit state.
+    """
     uptime_sec = round(time.time() - _PROCESS_START_TIME, 2)
     t_service = get_telemetry_service()
     pipeline_health = t_service.get_pipeline_health()
@@ -192,6 +196,8 @@ def get_metrics(
             "python_version": os.sys.version.split()[0],
             "total_requests": _METRICS.total_requests,
             "error_requests": _METRICS.error_requests,
+            "metrics_scope": "per_instance_process_local",
+            "rate_limit_scope": "per_instance_in_memory",
         },
         "telemetry": {
             "registered_assets": pipeline_health.registered_asset_count,
@@ -199,6 +205,8 @@ def get_metrics(
             "total_windows_extracted": pipeline_health.total_windows_extracted,
             "total_quality_anomalies": pipeline_health.total_quality_anomalies,
             "buffer_memory_bytes": pipeline_health.buffer_memory_bytes,
+            "durable_entities": ["assets", "sensors", "telemetry_features", "alerts", "anomalies", "audit_logs"],
+            "transient_instance_state": ["waveform_ring_buffers", "window_quality_tracker", "rate_limiter"],
         },
         "ml_tracks": {
             "ai4i_production_status": "ONLINE",
