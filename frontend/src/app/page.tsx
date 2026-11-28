@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
+  ApiError,
   checkBackendHealth,
   fetchOverviewData,
   fetchModelMetrics,
@@ -24,11 +25,12 @@ import {
   RefreshCw,
   Menu,
   X,
-  Server,
-  ShieldCheck,
-  ExternalLink,
-  Zap,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { LoginModal } from "@/components/LoginModal";
+import { UserNav } from "@/components/UserNav";
 import { CompactSafetyDisclosure, ApiDisconnectedAlert } from "@/components/Disclaimers";
 import { OverviewView } from "@/components/OverviewView";
 import { AssetsView } from "@/components/AssetsView";
@@ -56,6 +58,15 @@ interface NavItem {
 }
 
 export default function Home() {
+  const {
+    isHydrating,
+    isAuthenticated,
+    sessionError,
+    retryHydration,
+    logout,
+    handleApiError,
+  } = useAuth();
+
   const [activeTab, setActiveTab] = useState<ViewTab>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [apiConnected, setApiConnected] = useState<boolean | null>(null);
@@ -85,33 +96,61 @@ export default function Home() {
     }
   };
 
-  const loadAllData = async () => {
+  const loadAllData = useCallback(async () => {
+    if (!isAuthenticated) {
+      return;
+    }
+
     setLoading(true);
     try {
       await checkBackendHealth();
       setApiConnected(true);
 
-      const [ov, met, stat, cfg] = await Promise.all([
-        fetchOverviewData().catch(() => null),
-        fetchModelMetrics().catch(() => null),
-        fetchStatistics().catch(() => null),
-        fetchV2PlatformConfig().catch(() => null),
+      const results = await Promise.allSettled([
+        fetchOverviewData(),
+        fetchModelMetrics(),
+        fetchStatistics(),
+        fetchV2PlatformConfig(),
       ]);
 
-      setOverview(ov);
-      setMetrics(met);
-      setStatistics(stat);
-      setV2Config(cfg);
+      const unauthorized = results.find(
+        (r): r is PromiseRejectedResult =>
+          r.status === "rejected" && r.reason instanceof ApiError && r.reason.status === 401
+      );
+      if (unauthorized) {
+        handleApiError(unauthorized.reason);
+        return;
+      }
+
+      setOverview(results[0].status === "fulfilled" ? results[0].value : null);
+      setMetrics(results[1].status === "fulfilled" ? results[1].value : null);
+      setStatistics(results[2].status === "fulfilled" ? results[2].value : null);
+      setV2Config(results[3].status === "fulfilled" ? results[3].value : null);
     } catch {
       setApiConnected(false);
     } finally {
       setLoading(false);
     }
-  };
+  }, [handleApiError, isAuthenticated]);
 
   useEffect(() => {
-    loadAllData();
-  }, []);
+    if (isHydrating) {
+      return;
+    }
+
+    if (!isAuthenticated) {
+      setOverview(null);
+      setMetrics(null);
+      setStatistics(null);
+      setV2Config(null);
+      setSessionReadings([]);
+      setApiConnected(null);
+      setLoading(false);
+      return;
+    }
+
+    void loadAllData();
+  }, [isHydrating, isAuthenticated, loadAllData]);
 
   const handleSessionReadingAdded = (newStep: SimulatorStepResult) => {
     setSessionReadings((prev) => [newStep, ...prev]);
