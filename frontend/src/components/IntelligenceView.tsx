@@ -162,37 +162,74 @@ export function IntelligenceView({
     );
   }
 
+  const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value);
+
+  const pickFiniteNumber = (...candidates: unknown[]): number | null => {
+    for (const candidate of candidates) {
+      if (isFiniteNumber(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  };
+
+  const formatFixed = (value: unknown, digits: number, fallback = "—"): string =>
+    isFiniteNumber(value) ? value.toFixed(digits) : fallback;
+
+  const formatPercent = (value: unknown, digits = 1, fallback = "—"): string =>
+    isFiniteNumber(value) ? `${(value * 100).toFixed(digits)}%` : fallback;
+
+  const formatLocaleNumber = (value: unknown, fallback = "—"): string =>
+    isFiniteNumber(value) ? value.toLocaleString() : fallback;
+
+  const formatExponential = (value: unknown, digits = 2, fallback = "—"): string =>
+    isFiniteNumber(value) ? value.toExponential(digits) : fallback;
+
+  const extractMetricValues = (bucket: Record<string, unknown> | null | undefined) => ({
+    recall: pickFiniteNumber(bucket?.recall),
+    precision: pickFiniteNumber(bucket?.precision),
+    f1: pickFiniteNumber(bucket?.f1_score, bucket?.f1),
+    f2: pickFiniteNumber(bucket?.f2_score, bucket?.f2),
+    prAuc: pickFiniteNumber(bucket?.average_precision_pr_auc, bucket?.pr_auc),
+    rocAuc: pickFiniteNumber(bucket?.roc_auc),
+  });
+
   // AI4I Selected Metrics
   const oofRF =
     selectedCutoff === "optimal"
-      ? metrics.out_of_fold_validation_results.random_forest.f2_optimal_threshold.optimal_threshold_metrics
-      : metrics.out_of_fold_validation_results.random_forest.default_threshold_0_5;
+      ? metrics.out_of_fold_validation_results?.random_forest?.f2_optimal_threshold?.optimal_threshold_metrics
+      : metrics.out_of_fold_validation_results?.random_forest?.default_threshold_0_5;
 
   const oofLR =
     selectedCutoff === "optimal"
-      ? metrics.out_of_fold_validation_results.logistic_regression.f2_optimal_threshold.optimal_threshold_metrics
-      : metrics.out_of_fold_validation_results.logistic_regression.default_threshold_0_5;
+      ? metrics.out_of_fold_validation_results?.logistic_regression?.f2_optimal_threshold?.optimal_threshold_metrics
+      : metrics.out_of_fold_validation_results?.logistic_regression?.default_threshold_0_5;
 
   const testRF =
     selectedCutoff === "optimal"
-      ? metrics.held_out_test_results.random_forest.training_selected_threshold
-      : metrics.held_out_test_results.random_forest.default_threshold_0_5;
+      ? metrics.held_out_test_results?.random_forest?.training_selected_threshold
+      : metrics.held_out_test_results?.random_forest?.default_threshold_0_5;
 
   const testLR =
     selectedCutoff === "optimal"
-      ? metrics.held_out_test_results.logistic_regression.training_selected_threshold
-      : metrics.held_out_test_results.logistic_regression.default_threshold_0_5;
+      ? metrics.held_out_test_results?.logistic_regression?.training_selected_threshold
+      : metrics.held_out_test_results?.logistic_regression?.default_threshold_0_5;
 
-  const currentRF = selectedPartition === "test" ? testRF : oofRF;
-  const currentLR = selectedPartition === "test" ? testLR : oofLR;
+  const currentRF = extractMetricValues(
+    (selectedPartition === "test" ? testRF : oofRF) as Record<string, unknown> | undefined
+  );
+  const currentLR = extractMetricValues(
+    (selectedPartition === "test" ? testLR : oofLR) as Record<string, unknown> | undefined
+  );
 
   const comparisonData = [
     { metric: "Recall", rf: currentRF.recall, lr: currentLR.recall },
     { metric: "Precision", rf: currentRF.precision, lr: currentLR.precision },
     { metric: "F1 Score", rf: currentRF.f1, lr: currentLR.f1 },
     { metric: "F2 Score", rf: currentRF.f2, lr: currentLR.f2 },
-    { metric: "PR-AUC", rf: currentRF.pr_auc, lr: currentLR.pr_auc },
-    { metric: "ROC-AUC", rf: currentRF.roc_auc, lr: currentLR.roc_auc },
+    { metric: "PR-AUC", rf: currentRF.prAuc, lr: currentLR.prAuc },
+    { metric: "ROC-AUC", rf: currentRF.rocAuc, lr: currentLR.rocAuc },
   ];
 
   // CWRU Feature Importance data (Permutation vs Gini)
@@ -326,7 +363,7 @@ export function IntelligenceView({
                         selectedCutoff === "optimal" ? "bg-white shadow-xs text-indigo-700 font-semibold" : "text-slate-600"
                       }`}
                     >
-                      F2-Optimal Threshold ({metrics.metadata.selected_threshold.toFixed(2)})
+                      F2-Optimal Threshold ({formatFixed(metrics.metadata?.selected_threshold, 2)})
                     </button>
                     <button
                       onClick={() => setSelectedCutoff("default")}
@@ -371,26 +408,26 @@ export function IntelligenceView({
                       <span>Production Choice: Random Forest</span>
                     </div>
                     <p className="text-[11px] text-emerald-900/90 leading-relaxed">
-                      Random Forest captured non-linear interactions between tool wear and torque, delivering superior PR-AUC ({currentRF.pr_auc.toFixed(3)} vs {currentLR.pr_auc.toFixed(3)}).
+                      Random Forest captured non-linear interactions between tool wear and torque, delivering superior PR-AUC ({formatFixed(currentRF.prAuc, 3)} vs {formatFixed(currentLR.prAuc, 3)}).
                     </p>
                   </div>
 
                   <div className="space-y-2 text-xs">
                     <div className="flex justify-between py-1 border-b border-slate-100">
                       <span className="text-slate-500">Selected Threshold:</span>
-                      <span className="font-mono font-bold text-slate-800">{metrics.metadata.selected_threshold.toFixed(2)}</span>
+                      <span className="font-mono font-bold text-slate-800">{formatFixed(metrics.metadata?.selected_threshold, 2)}</span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-100">
                       <span className="text-slate-500">Recall @ Cutoff:</span>
-                      <span className="font-mono font-bold text-emerald-600">{(currentRF.recall * 100).toFixed(1)}%</span>
+                      <span className="font-mono font-bold text-emerald-600">{formatPercent(currentRF.recall, 1)}</span>
                     </div>
                     <div className="flex justify-between py-1 border-b border-slate-100">
                       <span className="text-slate-500">Precision @ Cutoff:</span>
-                      <span className="font-mono font-bold text-slate-800">{(currentRF.precision * 100).toFixed(1)}%</span>
+                      <span className="font-mono font-bold text-slate-800">{formatPercent(currentRF.precision, 1)}</span>
                     </div>
                     <div className="flex justify-between py-1">
                       <span className="text-slate-500">ROC-AUC:</span>
-                      <span className="font-mono font-bold text-indigo-600">{currentRF.roc_auc.toFixed(4)}</span>
+                      <span className="font-mono font-bold text-indigo-600">{formatFixed(currentRF.rocAuc, 4)}</span>
                     </div>
                   </div>
                 </div>
@@ -427,7 +464,7 @@ export function IntelligenceView({
                 <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-1">
                   <span className="text-[10px] font-mono uppercase text-slate-400">Predicted RUL Point Estimate</span>
                   <div className="text-2xl font-mono font-bold text-slate-900" data-testid="rul-predicted-hours">
-                    {rulPrediction ? `${rulPrediction.predicted_rul_hours.toFixed(1)} hrs` : "-- hrs"}
+                    {isFiniteNumber(rulPrediction?.predicted_rul_hours) ? `${rulPrediction.predicted_rul_hours.toFixed(1)} hrs` : "-- hrs"}
                   </div>
                   <span className="text-[11px] text-slate-500">Remaining Operating Lifespan</span>
                 </div>
@@ -435,7 +472,9 @@ export function IntelligenceView({
                 <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-1">
                   <span className="text-[10px] font-mono uppercase text-slate-400">10th–90th Tree Ensemble Dispersion</span>
                   <div className="text-xl font-mono font-bold text-indigo-600">
-                    {rulPrediction
+                    {Array.isArray(rulPrediction?.prediction_interval_hours) &&
+                    isFiniteNumber(rulPrediction.prediction_interval_hours[0]) &&
+                    isFiniteNumber(rulPrediction.prediction_interval_hours[1])
                       ? `${rulPrediction.prediction_interval_hours[0].toFixed(0)} - ${rulPrediction.prediction_interval_hours[1].toFixed(0)} hrs`
                       : "--"}
                   </div>
@@ -468,7 +507,7 @@ export function IntelligenceView({
                 <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-1">
                   <span className="text-[10px] font-mono uppercase text-slate-400">Component Health Index</span>
                   <div className="text-2xl font-mono font-bold text-slate-900">
-                    {rulPrediction ? `${(rulPrediction.health_index * 100).toFixed(1)}%` : "--%"}
+                    {isFiniteNumber(rulPrediction?.health_index) ? `${(rulPrediction.health_index * 100).toFixed(1)}%` : "--%"}
                   </div>
                   <span className="text-[11px] text-slate-500">100% (New) → 0% (End of Life)</span>
                 </div>
@@ -626,14 +665,14 @@ export function IntelligenceView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono">
-                    {stats.numeric_tests.map((test) => (
+                    {(Array.isArray(stats.numeric_tests) ? stats.numeric_tests : []).map((test) => (
                       <tr key={test.feature} className="hover:bg-slate-50/80">
                         <td className="py-2 px-3 font-sans font-medium text-slate-800">{test.feature}</td>
-                        <td className="py-2 px-3 text-slate-600">{test.median_non_failure.toFixed(1)}</td>
-                        <td className="py-2 px-3 text-slate-900 font-semibold">{test.median_failure.toFixed(1)}</td>
-                        <td className="py-2 px-3 text-slate-500">{test.u_statistic.toLocaleString()}</td>
-                        <td className="py-2 px-3 text-indigo-600 font-semibold">{test.rank_biserial_r.toFixed(3)}</td>
-                        <td className="py-2 px-3 text-slate-500">{test.fdr_adjusted_p_value.toExponential(2)}</td>
+                        <td className="py-2 px-3 text-slate-600">{formatFixed(test.median_non_failure, 1)}</td>
+                        <td className="py-2 px-3 text-slate-900 font-semibold">{formatFixed(test.median_failure, 1)}</td>
+                        <td className="py-2 px-3 text-slate-500">{formatLocaleNumber(test.u_statistic)}</td>
+                        <td className="py-2 px-3 text-indigo-600 font-semibold">{formatFixed(test.rank_biserial_r, 3)}</td>
+                        <td className="py-2 px-3 text-slate-500">{formatExponential(test.fdr_adjusted_p_value, 2)}</td>
                         <td className="py-2 px-3 text-right">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                             test.is_significant_fdr ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
