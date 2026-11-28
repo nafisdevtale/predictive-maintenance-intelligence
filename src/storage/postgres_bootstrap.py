@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
+import re
 from typing import Any, Dict, Optional, Sequence
 
 from src.security.auth import (
@@ -123,10 +125,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         result = bootstrap_postgres_database(check_only=args.check_only)
     except Exception as exc:
-        safe_msg = str(exc)
-        raw_url = get_database_url()
-        if raw_url:
-            safe_msg = safe_msg.replace(raw_url, redact_database_url(raw_url))
+        safe_msg = re.sub(r"(postgres(?:ql)?://)[^@\s]+@", r"\1***@", str(exc))
+        for env_key in ("DATABASE_URL", "BOOTSTRAP_ADMIN_PASSWORD", "BOOTSTRAP_OPERATOR_PASSWORD", "JWT_SECRET_KEY"):
+            secret_val = os.environ.get(env_key, "")
+            if secret_val and secret_val in safe_msg:
+                replacement = redact_database_url(secret_val) if env_key == "DATABASE_URL" else "<REDACTED>"
+                safe_msg = safe_msg.replace(secret_val, replacement)
         logger.error("PostgreSQL bootstrap failed (%s): %s", type(exc).__name__, safe_msg)
         return 1
 
