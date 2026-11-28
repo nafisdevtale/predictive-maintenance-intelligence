@@ -185,6 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const mountedRef = useRef<boolean>(true);
   const hydrationSeqRef = useRef<number>(0);
+  const sessionSeqRef = useRef<number>(0);
   const logoutInFlightRef = useRef<Promise<void> | null>(null);
   const tokenRef = useRef<string | null>(null);
   const userRef = useRef<AuthenticatedUser | null>(null);
@@ -218,7 +219,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    sessionSeqRef.current += 1;
     hydrationSeqRef.current += 1;
+    logoutInFlightRef.current = null;
     clearStoredToken();
     commitSessionState(null, null, null);
     if (mountedRef.current) {
@@ -295,7 +298,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await loginUser(username, password);
       const { token: accessToken, user: authenticatedUser } = validateLoginResponse(response);
 
+      sessionSeqRef.current += 1;
       hydrationSeqRef.current += 1;
+      logoutInFlightRef.current = null;
       writeStoredToken(accessToken);
       commitSessionState(accessToken, authenticatedUser, null);
       if (mountedRef.current) {
@@ -312,7 +317,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return logoutInFlightRef.current;
     }
 
+    // Invalidate any pending hydration immediately before awaiting backend logout.
+    hydrationSeqRef.current += 1;
+    const logoutSeq = ++sessionSeqRef.current;
     const activeToken = tokenRef.current ?? getAuthToken() ?? readStoredToken();
+
+    if (mountedRef.current) {
+      setIsHydrating(false);
+    }
 
     const performLogout = async () => {
       try {
@@ -322,18 +334,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Local session cleanup must still succeed even if backend revocation fails.
       } finally {
-        hydrationSeqRef.current += 1;
-        clearStoredToken();
-        commitSessionState(null, null, null);
-        if (mountedRef.current) {
-          setIsHydrating(false);
+        // Only clear local session if no newer login/session mutation occurred while logout was in flight.
+        if (logoutSeq === sessionSeqRef.current) {
+          clearStoredToken();
+          commitSessionState(null, null, null);
+          if (mountedRef.current) {
+            setIsHydrating(false);
+          }
+          logoutInFlightRef.current = null;
         }
-        logoutInFlightRef.current = null;
       }
     };
 
-    logoutInFlightRef.current = performLogout();
-    return logoutInFlightRef.current;
+    const promise = performLogout();
+    logoutInFlightRef.current = promise;
+    return promise;
   }, [commitSessionState]);
 
   const retryHydration = useCallback(async (): Promise<void> => {
