@@ -249,14 +249,51 @@ def _isolate_database_state_per_test():
                 os.environ["DATABASE_PATH"] = str(_DEFAULT_SESSION_DB)
                 raise
 
+    def _reset_operational_service_singletons() -> None:
+        try:
+            import src.diagnostics.service as diag_mod
+            import src.telemetry.service as tel_mod
+
+            diag_mod._DIAGNOSTIC_SERVICE_INSTANCE = None
+            tel_mod._TELEMETRY_SERVICE_INSTANCE = None
+        except Exception:
+            pass
+
+    def _clear_default_session_operational_tables() -> None:
+        if _DEFAULT_SESSION_DB is None or not _DEFAULT_SESSION_DB.exists():
+            return
+        try:
+            conn = _ORIG_SQLITE_CONNECT(str(_DEFAULT_SESSION_DB))
+            try:
+                for table in (
+                    "anomaly_records",
+                    "alert_records",
+                    "telemetry_records",
+                    "rul_predictions",
+                    "sensors",
+                    "assets",
+                ):
+                    conn.execute(f"DELETE FROM {table};")
+                conn.commit()
+            except sqlite3.OperationalError:
+                pass
+            finally:
+                conn.close()
+        except Exception:
+            pass
+
     os.environ.pop("DATABASE_URL", None)
     _restore_default_if_needed()
     reset_db_engine()
     reset_auth_service()
+    _reset_operational_service_singletons()
+    _clear_default_session_operational_tables()
     try:
         yield
     finally:
         os.environ.pop("DATABASE_URL", None)
+        _reset_operational_service_singletons()
+        _clear_default_session_operational_tables()
         if _DEFAULT_SESSION_DB is not None:
             current = os.environ.get("DATABASE_PATH")
             if not current:
