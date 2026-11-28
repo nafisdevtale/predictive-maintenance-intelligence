@@ -3,6 +3,9 @@ fastapi>=0.110.0,<1.0.0
 uvicorn>=0.28.0,<1.0.0
 pydantic>=2.7.0,<3.0.0
 
+# PostgreSQL Driver (Psycopg 3 for Neon / Vercel Serverless)
+psycopg[binary]>=3.2.0,<4.0.0
+
 # Scientific & ML Inference Runtimes
 numpy>=1.26.4,<3.0.0
 pandas>=2.2.0,<3.0.0
