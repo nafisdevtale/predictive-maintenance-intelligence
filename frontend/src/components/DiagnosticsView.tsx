@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
   SensorReading,
   PredictionResult,
@@ -55,6 +56,9 @@ export function DiagnosticsView({
   onTaskChange,
   cwruResearchEnabled = false,
 }: DiagnosticsViewProps) {
+  const { hasRole } = useAuth();
+  const canOperate = hasRole("OPERATOR");
+  const canMaintain = hasRole("MAINTAINER");
   // -------------------------------------------------------------
   // AI4I State
   // -------------------------------------------------------------
@@ -1406,7 +1410,9 @@ export function DiagnosticsView({
                         <button
                           type="button"
                           onClick={() => handleAcknowledgeAlert(alert.alert_id)}
-                          className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition"
+                          disabled={!canOperate}
+                          title={!canOperate ? "Requires OPERATOR role or higher" : "Acknowledge alert"}
+                          className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Acknowledge
                         </button>
@@ -1415,7 +1421,9 @@ export function DiagnosticsView({
                         <button
                           type="button"
                           onClick={() => handleResolveAlert(alert.alert_id)}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition"
+                          disabled={!canMaintain}
+                          title={!canMaintain ? "Requires MAINTAINER role or higher" : "Mark alert resolved"}
+                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Mark Resolved
                         </button>
