@@ -194,9 +194,10 @@ def pytest_configure(config) -> None:
         _SESSION_TEMP_DIR = tempfile.TemporaryDirectory(prefix="pmi_pytest_db_")
         _DEFAULT_SESSION_DB = (Path(_SESSION_TEMP_DIR.name) / "pytest_session_default.db").resolve()
 
-    # Always force DATABASE_PATH away from data/production_maintenance.db and clear DATABASE_URL before src.* imports.
+    # Always force DATABASE_PATH away from data/production_maintenance.db and clear runtime env overrides before src.* imports.
     os.environ["DATABASE_PATH"] = str(_DEFAULT_SESSION_DB)
     os.environ.pop("DATABASE_URL", None)
+    os.environ.pop("VERCEL_ENV", None)
 
     from src.security.auth import reset_auth_service
     from src.storage import db as db_mod
@@ -283,6 +284,7 @@ def _isolate_database_state_per_test():
             pass
 
     os.environ.pop("DATABASE_URL", None)
+    os.environ.pop("VERCEL_ENV", None)
     _restore_default_if_needed()
     reset_db_engine()
     reset_auth_service()
@@ -292,6 +294,7 @@ def _isolate_database_state_per_test():
         yield
     finally:
         os.environ.pop("DATABASE_URL", None)
+        os.environ.pop("VERCEL_ENV", None)
         _reset_operational_service_singletons()
         _clear_default_session_operational_tables()
         if _DEFAULT_SESSION_DB is not None:
