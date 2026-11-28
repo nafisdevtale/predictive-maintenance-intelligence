@@ -24,12 +24,23 @@ class DataQualityTracker:
     Tracks sequence continuity, duplicate submissions, and sampling anomalies.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, max_recent_events: int = 200) -> None:
         self.last_sequence: Dict[Tuple[str, str], int] = {}
         self.seen_batch_ids: set = set()
         self.last_ingest_time: Dict[Tuple[str, str], str] = {}
         self.quality_events: List[TelemetryQualityEvent] = []
-        self.metrics = defaultdict(int)
+        self.max_recent_events = max_recent_events
+        self.metrics: Dict[str, int] = defaultdict(int)
+
+    def _record_quality_event(self, event: TelemetryQualityEvent) -> None:
+        """
+        Records a single telemetry quality event in cumulative metrics and bounded history.
+        Each validate_batch() invocation emits at most one event, preventing double-counting.
+        """
+        self.metrics["total_quality_events"] += 1
+        self.quality_events.append(event)
+        if len(self.quality_events) > self.max_recent_events:
+            self.quality_events = self.quality_events[-self.max_recent_events:]
 
     def validate_batch(self, batch: TelemetryBatch) -> Tuple[bool, Optional[TelemetryQualityEvent]]:
         """
@@ -50,7 +61,7 @@ class DataQualityTracker:
                 message=f"Duplicate telemetry batch ID '{batch.batch_id}' detected and discarded.",
                 details={"batch_id": batch.batch_id, "sequence_number": batch.sequence_number},
             )
-            self.quality_events.append(event)
+            self._record_quality_event(event)
             return False, event
 
         # 2. Check for non-finite values
@@ -65,7 +76,7 @@ class DataQualityTracker:
                     message="Batch rejected due to NaN or Inf values in sample payload.",
                     details={"batch_id": batch.batch_id},
                 )
-                self.quality_events.append(event)
+                self._record_quality_event(event)
                 return False, event
 
         # 3. Sequence continuity check
@@ -95,7 +106,7 @@ class DataQualityTracker:
                 )
 
         if quality_event:
-            self.quality_events.append(quality_event)
+            self._record_quality_event(quality_event)
 
         # Update state
         self.seen_batch_ids.add(batch.batch_id)
@@ -107,15 +118,31 @@ class DataQualityTracker:
         return True, quality_event
 
     def get_summary(self) -> Dict[str, Any]:
-        """Returns cumulative data quality metrics."""
+        """
+        Returns cumulative data quality metrics and authoritative quality status.
+        - DEGRADED: one or more batches were rejected (e.g., non-finite data)
+        - WARNING: one or more quality events occurred without rejections (duplicates, sequence gaps, out-of-order)
+        - HEALTHY: zero quality events recorded
+        """
+        total_events = int(self.metrics["total_quality_events"])
+        rejected = int(self.metrics["rejected_batches"])
+        if rejected > 0:
+            quality_status = "DEGRADED"
+        elif total_events > 0:
+            quality_status = "WARNING"
+        else:
+            quality_status = "HEALTHY"
+
         return {
-            "received_batches": self.metrics["received_batches"],
-            "accepted_batches": self.metrics["accepted_batches"],
-            "rejected_batches": self.metrics["rejected_batches"],
-            "duplicate_batches": self.metrics["duplicate_batches"],
-            "sequence_gaps": self.metrics["sequence_gaps"],
-            "out_of_order_batches": self.metrics["out_of_order_batches"],
-            "total_samples_ingested": self.metrics["total_samples_ingested"],
+            "status": quality_status,
+            "received_batches": int(self.metrics["received_batches"]),
+            "accepted_batches": int(self.metrics["accepted_batches"]),
+            "rejected_batches": rejected,
+            "duplicate_batches": int(self.metrics["duplicate_batches"]),
+            "sequence_gaps": int(self.metrics["sequence_gaps"]),
+            "out_of_order_batches": int(self.metrics["out_of_order_batches"]),
+            "total_samples_ingested": int(self.metrics["total_samples_ingested"]),
             "active_sensor_channels": len(self.last_sequence),
+            "total_quality_events": total_events,
             "recent_quality_events": [e.model_dump() for e in self.quality_events[-20:]],
         }
