@@ -71,9 +71,9 @@ USER 10001:10001
 # Expose default HTTP port (runtime binds to ${PORT:-8000})
 EXPOSE 8000
 
-# Container healthcheck against public /health on configured runtime PORT
+# Container healthcheck against unauthenticated /api/v2/health/ready on configured runtime PORT
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
-    CMD sh -c 'curl -fsS "http://127.0.0.1:${PORT:-8000}/health" >/dev/null || exit 1'
+    CMD sh -c 'curl -fsS "http://127.0.0.1:${PORT:-8000}/api/v2/health/ready" >/dev/null || exit 1'
 
 # Production Entrypoint: Verify mount + DB readiness (or explicit one-time bootstrap),
 # then exec strictly ONE Uvicorn worker bound to 0.0.0.0:${PORT:-8000}
