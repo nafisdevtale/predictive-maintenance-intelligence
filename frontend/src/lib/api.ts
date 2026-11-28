@@ -516,6 +516,31 @@ export interface OperationalFeatures {
   timestamp: string;
 }
 
+export interface TelemetryQualityEventRecord {
+  event_id: string;
+  asset_id: string;
+  sensor_id: string;
+  severity: string;
+  event_type: string;
+  message: string;
+  timestamp: string;
+  details: Record<string, any>;
+}
+
+export interface TelemetryDataQualitySummary {
+  status: "HEALTHY" | "WARNING" | "DEGRADED" | string;
+  received_batches: number;
+  accepted_batches: number;
+  rejected_batches: number;
+  duplicate_batches: number;
+  sequence_gaps: number;
+  out_of_order_batches: number;
+  total_samples_ingested: number;
+  active_sensor_channels: number;
+  total_quality_events: number;
+  recent_quality_events: TelemetryQualityEventRecord[];
+}
+
 export interface AssetTelemetrySummary {
   asset_id: string;
   asset_name: string;
@@ -523,35 +548,36 @@ export interface AssetTelemetrySummary {
   latest_feature: OperationalFeatures | null;
   latest_window: {
     window_id: string;
+    start_time?: string;
+    end_time?: string;
     sample_count: number;
     sample_rate_hz: number;
     samples_preview: number[];
   } | null;
   sensor_readings: Record<string, any>;
-  data_quality: {
-    total_quality_events: number;
-    active_monitored_sensors: number;
-    metrics: Record<string, number>;
-  };
+  data_quality: TelemetryDataQualitySummary | null;
+}
+
+export interface FeatureDeviationItem {
+  feature_name: string;
+  current_value: number;
+  baseline_median: number;
+  z_score: number;
+  direction: string;
 }
 
 export interface DiagnosticSummary {
   asset_id: string;
-  current_anomaly_level: string;
-  latest_anomaly_score: number;
-  top_anomaly_features: Array<{
-    feature_name: string;
-    current_value: number;
-    baseline_median: number;
-    z_score: number;
-    direction: string;
-  }>;
+  timestamp: string;
+  operating_status: string;
+  data_quality_status: string;
+  current_anomaly_level: "NORMAL" | "LOW" | "MODERATE" | "HIGH" | "CRITICAL" | string;
+  current_anomaly_score: number;
   active_alerts_count: number;
   active_alerts: Array<AlertRecord>;
-  trend_rms_g: number;
-  trend_crest_factor: number;
-  operating_condition_summary: string;
-  timestamp: string;
+  latest_features?: OperationalFeatures | Record<string, any> | null;
+  latest_benchmark_predictions?: Record<string, any> | null;
+  feature_deviations: FeatureDeviationItem[];
 }
 
 export interface AlertRecord {
@@ -562,9 +588,14 @@ export interface AlertRecord {
   status: string;
   title: string;
   description: string;
+  trigger_anomaly_id?: string | null;
   created_at: string;
-  acknowledged_by?: string;
-  resolution_notes?: string;
+  updated_at?: string;
+  acknowledged_by?: string | null;
+  acknowledged_at?: string | null;
+  resolved_by?: string | null;
+  resolved_at?: string | null;
+  resolution_notes?: string | null;
 }
 
 export interface ModelExplanation {
