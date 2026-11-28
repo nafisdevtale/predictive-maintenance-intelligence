@@ -31,16 +31,27 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
-# Frontend application and build artifacts (deployed independently on Vercel)
+# Frontend application, build artifacts, and Vercel metadata (deployed independently on Vercel)
 frontend/
+.vercel/
+.vercelignore
 
 # Local environment and secret files
 .env
+.env.*
 .env.local
 .env.*.local
 *.local
 
-# Documentation and plot figures
+# Tests, coverage reports, documentation, and plot figures
+tests/
+htmlcov/
+.coverage
+.coverage.*
+.mypy_cache/
+.ruff_cache/
+*.log
+*.tsbuildinfo
 docs/
 outputs/figures/
 outputs/*.png
