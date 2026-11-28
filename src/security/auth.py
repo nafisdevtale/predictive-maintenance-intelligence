@@ -164,6 +164,15 @@ def validate_production_security_configuration(require_bootstrap_passwords: bool
         )
 
 
+class AuthenticationStorageError(RuntimeError):
+    """Raised when durable authentication or token revocation storage is unavailable."""
+
+
+def _redact_auth_error(exc: BaseException) -> str:
+    """Returns a safe generic storage failure message without credentials or connection URIs."""
+    return f"Authentication storage unavailable ({type(exc).__name__})."
+
+
 class UserRole(str, Enum):
     ADMIN = "ADMIN"
     MAINTAINER = "MAINTAINER"
@@ -255,18 +264,10 @@ def create_access_token(user_id: str, username: str, role: str, expires_delta: O
 def verify_access_token(token: str, secret_key: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """
     Validates token signature, signing algorithm, expiration timestamp, audience, issuer,
-    and revocation status. Checks in-memory cache first, then durable SQLite database repository.
+    and durable revocation status.
 
-    Note on Multi-Instance Revocation:
-    SQLite database revocation is durable across processes on the SAME host/filesystem.
-    True multi-host cluster deployments require a shared network cache/store (e.g. Redis/PostgreSQL).
-
-    Parameters:
-        token: Signed token string (base64_payload.signature).
-        secret_key: Optional secret key to use for HMAC verification (supports key rotation verification).
-
-    Returns:
-        Decoded payload dictionary if valid; None if invalid, forged, expired, revoked, or unsupported.
+    Fails closed by raising AuthenticationStorageError if durable revocation storage
+    cannot be queried (never treats database unavailability as unrevoked).
     """
     import base64
     if not token or "." not in token:
@@ -301,39 +302,34 @@ def verify_access_token(token: str, secret_key: Optional[str] = None) -> Optiona
     if alg != "HS256":
         return None
 
-    # Enforce token ID (jti) presence and check durable revocation by jti or token hash
+    # Enforce token ID (jti), subject (sub), issuer (iss), audience (aud), iat, exp
     jti = payload.get("jti")
     if not jti:
         return None
+    if not payload.get("sub"):
+        return None
+    if payload.get("iss") != TOKEN_ISSUER:
+        return None
+    if payload.get("aud") != TOKEN_AUDIENCE:
+        return None
+    if payload.get("iat") is None:
+        return None
+    exp = payload.get("exp")
+    if exp is None or datetime.now(timezone.utc).timestamp() > exp:
+        return None
+
+    # Check durable revocation storage AFTER stateless claim validation; fail closed on storage outage.
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     try:
         rev_repo = TokenRevocationRepository()
-        if rev_repo.is_revoked(jti=jti, token_hash=token_hash):
-            _TOKEN_REVOCATION_BLOCKLIST.add(token)
-            return None
-    except Exception:
-        pass
+        is_revoked = rev_repo.is_revoked(jti=jti, token_hash=token_hash)
+    except Exception as exc:
+        raise AuthenticationStorageError(
+            "Unable to verify token revocation status: authentication storage unavailable."
+        ) from exc
 
-    # Enforce subject (sub)
-    if not payload.get("sub"):
-        return None
-
-    # Enforce issuer (iss)
-    if payload.get("iss") != TOKEN_ISSUER:
-        return None
-
-    # Enforce audience (aud)
-    if payload.get("aud") != TOKEN_AUDIENCE:
-        return None
-
-    # Enforce issued-at (iat) timestamp
-    iat = payload.get("iat")
-    if iat is None:
-        return None
-
-    # Enforce expiration (exp)
-    exp = payload.get("exp")
-    if exp is None or datetime.now(timezone.utc).timestamp() > exp:
+    if is_revoked:
+        _TOKEN_REVOCATION_BLOCKLIST.add(token)
         return None
 
     return payload
@@ -341,25 +337,38 @@ def verify_access_token(token: str, secret_key: Optional[str] = None) -> Optiona
 
 def revoke_token(token: str) -> None:
     """
-    Adds a token to the in-memory cache and persists revocation in SQLite database
-    so revocation is durable across worker processes and restarts.
+    Persists durable token revocation in the active database backend before updating
+    the process-local cache. Fails closed with AuthenticationStorageError if durable
+    persistence cannot be recorded.
     """
     import base64
-    _TOKEN_REVOCATION_BLOCKLIST.add(token)
-    try:
-        parts = token.split(".")
-        if len(parts) == 2:
+
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    jti = token_hash
+    exp = 0.0
+
+    parts = token.split(".")
+    if len(parts) == 2:
+        try:
             payload_b64 = parts[0]
             rem = len(payload_b64) % 4
             padded = payload_b64 + ("=" * (4 - rem) if rem else "")
             payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
-            jti = payload.get("jti", "")
+            jti = payload.get("jti") or token_hash
             exp = float(payload.get("exp", 0.0))
-            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-            rev_repo = TokenRevocationRepository()
-            rev_repo.revoke(jti=jti, token_hash=token_hash, expires_at=exp)
-    except Exception:
-        pass
+        except Exception:
+            jti = token_hash
+            exp = 0.0
+
+    try:
+        rev_repo = TokenRevocationRepository()
+        rev_repo.revoke(jti=jti, token_hash=token_hash, expires_at=exp)
+    except Exception as exc:
+        raise AuthenticationStorageError(
+            "Unable to persist token revocation: authentication storage unavailable."
+        ) from exc
+
+    _TOKEN_REVOCATION_BLOCKLIST.add(token)
 
 
 class AuthService:
@@ -452,8 +461,12 @@ class AuthService:
         Validates credentials and returns user dictionary if successful.
         If a legacy hash (100,000 iterations) is verified, automatically upgrades
         the stored hash to the current work factor (600,000 iterations) with a fresh salt.
+        Fails closed with AuthenticationStorageError on database outages.
         """
-        user = self.user_repo.get_by_username(username)
+        try:
+            user = self.user_repo.get_by_username(username)
+        except Exception as exc:
+            raise AuthenticationStorageError(_redact_auth_error(exc)) from exc
         if not user:
             return None
         if not user.get("is_active", 1):
@@ -462,7 +475,10 @@ class AuthService:
         # 1. Try verification against current work factor (600,000 iterations)
         cand_hash, _ = hash_password(password, user["salt"], iterations=PBKDF2_ITERATIONS)
         if hmac.compare_digest(cand_hash, user["password_hash"]):
-            self.user_repo.update_last_login(user["user_id"])
+            try:
+                self.user_repo.update_last_login(user["user_id"])
+            except Exception as exc:
+                raise AuthenticationStorageError(_redact_auth_error(exc)) from exc
             return {
                 "user_id": user["user_id"],
                 "username": user["username"],
@@ -476,8 +492,11 @@ class AuthService:
             # Legitimate existing user with legacy hash: transparently upgrade to 600,000 iterations
             new_salt = secrets.token_hex(16)
             upgraded_hash, _ = hash_password(password, new_salt, iterations=PBKDF2_ITERATIONS)
-            self.user_repo.update_password(user["user_id"], upgraded_hash, new_salt)
-            self.user_repo.update_last_login(user["user_id"])
+            try:
+                self.user_repo.update_password(user["user_id"], upgraded_hash, new_salt)
+                self.user_repo.update_last_login(user["user_id"])
+            except Exception as exc:
+                raise AuthenticationStorageError(_redact_auth_error(exc)) from exc
             return {
                 "user_id": user["user_id"],
                 "username": user["username"],
