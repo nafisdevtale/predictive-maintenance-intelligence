@@ -12,7 +12,12 @@ from fastapi import Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.config import is_cwru_research_enabled
-from src.security.auth import UserRole, is_role_sufficient, verify_access_token
+from src.security.auth import (
+    AuthenticationStorageError,
+    UserRole,
+    is_role_sufficient,
+    verify_access_token,
+)
 from src.storage.db import AuditRepository
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -23,7 +28,7 @@ async def get_current_user(
 ) -> Dict[str, Any]:
     """
     FastAPI dependency that extracts and validates the bearer token from the Authorization header.
-    Raises HTTP 401 if missing, invalid, or expired.
+    Raises HTTP 401 if missing, invalid, or expired; HTTP 503 if revocation storage is unavailable.
     """
     if credentials is None:
         raise HTTPException(
@@ -32,7 +37,14 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    payload = verify_access_token(credentials.credentials)
+    try:
+        payload = verify_access_token(credentials.credentials)
+    except AuthenticationStorageError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service temporarily unavailable.",
+        )
+
     if payload is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -50,10 +62,17 @@ async def get_optional_current_user(
 ) -> Optional[Dict[str, Any]]:
     """
     FastAPI dependency for endpoints that accept both authenticated and unauthenticated callers.
+    Fails closed with HTTP 503 if a bearer token is supplied while revocation storage is unavailable.
     """
     if credentials is None:
         return None
-    return verify_access_token(credentials.credentials)
+    try:
+        return verify_access_token(credentials.credentials)
+    except AuthenticationStorageError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service temporarily unavailable.",
+        )
 
 
 def require_role(min_role: UserRole) -> Callable:
@@ -94,8 +113,9 @@ def require_cwru_research_enabled() -> None:
 
 class RateLimiter:
     """
-    Sliding-window in-memory rate limiter per IP address or client key.
-    Enforces maximum requests within a rolling time window.
+    Sliding-window in-memory rate limiter scoped strictly to a single Python process /
+    serverless function instance. Not globally synchronized across Vercel serverless instances;
+    global edge rate limiting should be configured via Vercel Firewall / platform controls.
     """
 
     def __init__(self, requests_limit: int = 120, window_seconds: int = 60) -> None:
