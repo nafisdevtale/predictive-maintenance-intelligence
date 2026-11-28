@@ -5,8 +5,40 @@ Provides uniform outer response structures while preserving task-specific semant
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Union
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Any, Dict, List, Literal, Optional, Union
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class SensorInputSchema(BaseModel):
+    """Canonical AI4I 2020 sensor input contract with domain bounds and physical temperature validation."""
+    model_config = ConfigDict(populate_by_name=True)
+
+    machine_type: Literal["L", "M", "H"] = Field(..., alias="Type")
+    air_temp: float = Field(..., alias="Air temperature [K]", ge=250.0, le=350.0, allow_inf_nan=False)
+    process_temp: float = Field(..., alias="Process temperature [K]", ge=250.0, le=350.0, allow_inf_nan=False)
+    rotational_speed: float = Field(..., alias="Rotational speed [rpm]", ge=500.0, le=4000.0, allow_inf_nan=False)
+    torque: float = Field(..., alias="Torque [Nm]", ge=0.0, le=150.0, allow_inf_nan=False)
+    tool_wear: float = Field(..., alias="Tool wear [min]", ge=0.0, le=500.0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_ai4i_temperatures(self) -> "SensorInputSchema":
+        # AI4I benchmark specific physical constraint: process temp cannot be lower than ambient air temp
+        if self.process_temp < self.air_temp:
+            raise ValueError(
+                "Physical plausibility violation (AI4I benchmark): Process temperature cannot be lower than "
+                "ambient Air temperature during active milling operations."
+            )
+        return self
+
+    def to_reading_dict(self) -> Dict[str, Any]:
+        return {
+            "Type": self.machine_type,
+            "Air temperature [K]": self.air_temp,
+            "Process temperature [K]": self.process_temp,
+            "Rotational speed [rpm]": self.rotational_speed,
+            "Torque [Nm]": self.torque,
+            "Tool wear [min]": self.tool_wear,
+        }
 
 
 class InferenceRequest(BaseModel):
