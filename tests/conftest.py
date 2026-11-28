@@ -16,8 +16,9 @@ import functools
 import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import tempfile
-from typing import Any, Optional, Set
+from typing import Any, Dict, Mapping, Optional, Sequence, Set
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
@@ -83,6 +84,47 @@ def assert_not_production_db(target: Any, source: str = "database access") -> No
             )
 
 
+def _sqlite_authorizer(action: int, arg1: Any, arg2: Any, dbname: Any, source: Any) -> int:
+    """Block SQLite ATTACH statements targeting data/production_maintenance.db or sidecars."""
+    if action == getattr(sqlite3, "SQLITE_ATTACH", 24) and arg1:
+        try:
+            assert_not_production_db(arg1, source="sqlite3.SQLITE_ATTACH")
+        except ProductionDatabaseAccessError:
+            return getattr(sqlite3, "SQLITE_DENY", 1)
+    return getattr(sqlite3, "SQLITE_OK", 0)
+
+
+def prepare_isolated_subprocess_env(env: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
+    """
+    Prepares a subprocess environment that:
+    - Inherits or preserves isolated temporary DATABASE_PATH values.
+    - Never falls back to data/production_maintenance.db when DATABASE_PATH is omitted/empty.
+    - Fails fast before spawning the child process if DATABASE_PATH targets the production DB.
+    """
+    target_env = dict(os.environ) if env is None else dict(env)
+    raw_db = target_env.get("DATABASE_PATH", "")
+    if str(raw_db).strip():
+        assert_not_production_db(raw_db, source="subprocess.DATABASE_PATH")
+    else:
+        if _DEFAULT_SESSION_DB is None:
+            raise ProductionDatabaseAccessError(
+                "SAFETY ABORT (subprocess): No isolated session database configured for child process."
+            )
+        target_env["DATABASE_PATH"] = str(_DEFAULT_SESSION_DB)
+    return target_env
+
+
+def run_isolated_db_subprocess(
+    cmd: Sequence[str],
+    *,
+    env: Optional[Mapping[str, str]] = None,
+    **kwargs: Any,
+) -> subprocess.CompletedProcess:
+    """Runs a database-related subprocess with enforced temporary DATABASE_PATH isolation."""
+    isolated_env = prepare_isolated_subprocess_env(env)
+    return subprocess.run(list(cmd), env=isolated_env, **kwargs)
+
+
 def _install_fail_fast_safeguards() -> None:
     global _SAFEGUARD_INSTALLED
     if _SAFEGUARD_INSTALLED:
@@ -116,7 +158,10 @@ def _install_fail_fast_safeguards() -> None:
     @functools.wraps(_ORIG_SQLITE_CONNECT)
     def guarded_sqlite_connect(database, *args, **kwargs):
         assert_not_production_db(database, source="sqlite3.connect")
-        return _ORIG_SQLITE_CONNECT(database, *args, **kwargs)
+        conn = _ORIG_SQLITE_CONNECT(database, *args, **kwargs)
+        if hasattr(conn, "set_authorizer"):
+            conn.set_authorizer(_sqlite_authorizer)
+        return conn
 
     db_mod.DatabaseEngine.__init__ = guarded_engine_init
     db_mod.DatabaseEngine.get_connection = guarded_get_connection
