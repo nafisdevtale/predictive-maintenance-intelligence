@@ -764,3 +764,321 @@ def test_vercel_http_auth_reports_and_cwru_gating_on_postgres(monkeypatch):
         assert logout_res.status_code == 200
         assert client.get("/api/v2/auth/me", headers=headers).status_code == 401
         assert all(conn.closed for conn in server.connections)
+
+
+# ---------------------------------------------------------------------------
+# 7. Stage 5B.3.6A.1 — Auth Fail-Closed & Stateless Multi-Instance Persistence
+# ---------------------------------------------------------------------------
+
+def test_auth_verification_and_logout_fail_closed_on_postgres_outage(monkeypatch):
+    from src.security.auth import (
+        AuthenticationStorageError,
+        _TOKEN_REVOCATION_BLOCKLIST,
+        create_access_token,
+        revoke_token,
+        verify_access_token,
+    )
+
+    server = _FakePostgresServer()
+    monkeypatch.setattr(db_mod.psycopg, "connect", server.connect)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DATABASE_URL", FAKE_NEON_URL)
+    monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", TEST_ADMIN_PWD)
+    monkeypatch.setenv("BOOTSTRAP_OPERATOR_PASSWORD", TEST_OP_PWD)
+    bootstrap_postgres_database()
+
+    monkeypatch.delenv("BOOTSTRAP_ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("BOOTSTRAP_OPERATOR_PASSWORD", raising=False)
+    reset_db_engine()
+    reset_auth_service()
+
+    # Issue a valid token while PostgreSQL is healthy
+    client = TestClient(app)
+    login_res = client.post("/api/v2/auth/login", json={"username": "admin", "password": TEST_ADMIN_PWD})
+    assert login_res.status_code == 200
+    valid_token = login_res.json()["access_token"]
+    headers = {"Authorization": f"Bearer {valid_token}"}
+
+    # Simulate PostgreSQL outage containing secret credentials in raw driver exception
+    def _broken_pg_connect(*args, **kwargs):
+        raise psycopg.OperationalError(f"dial tcp failed for {FAKE_NEON_URL}")
+
+    monkeypatch.setattr(db_mod.psycopg, "connect", _broken_pg_connect)
+    monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
+
+    # 1. Token verification MUST fail closed (never treat outage as non-revoked)
+    with pytest.raises(AuthenticationStorageError) as verify_exc:
+        verify_access_token(valid_token, secret_key=TEST_JWT_SECRET)
+    assert "super_secret_pw_123" not in str(verify_exc.value)
+
+    # 2. Tampered / malformed tokens still return None cleanly (401)
+    assert verify_access_token("not.a.valid.jwt", secret_key=TEST_JWT_SECRET) is None
+
+    # 3. Protected API routes return HTTP 503 during revocation storage outage
+    me_res = client.get("/api/v2/auth/me", headers=headers)
+    assert me_res.status_code == 503
+    assert "super_secret_pw_123" not in me_res.text
+
+    # 4. Direct revoke_token MUST fail closed and NOT add token to process-local cache
+    _TOKEN_REVOCATION_BLOCKLIST.discard(valid_token)
+    with pytest.raises(AuthenticationStorageError) as revoke_exc:
+        revoke_token(valid_token)
+    assert "super_secret_pw_123" not in str(revoke_exc.value)
+    assert valid_token not in _TOKEN_REVOCATION_BLOCKLIST
+
+    # 5. HTTP /logout returns 503 when revocation storage fails (first allow get_current_user, fail revoke_token)
+    monkeypatch.setattr(db_mod.psycopg, "connect", server.connect)
+    monkeypatch.setattr(
+        "src.security.router.revoke_token",
+        lambda _tok: (_ for _ in ()).throw(AuthenticationStorageError("revocation DB unreachable")),
+    )
+    logout_res = client.post("/api/v2/auth/logout", headers=headers)
+    assert logout_res.status_code == 503
+    assert "revocation storage" in logout_res.json()["detail"].lower()
+
+    # 6. Login during PostgreSQL outage returns sanitized HTTP 503
+    monkeypatch.setattr(db_mod.psycopg, "connect", _broken_pg_connect)
+    bad_login = client.post("/api/v2/auth/login", json={"username": "admin", "password": TEST_ADMIN_PWD})
+    assert bad_login.status_code == 503
+    assert "super_secret_pw_123" not in bad_login.text
+
+
+def test_two_independent_telemetry_services_share_durable_postgres_state(monkeypatch):
+    import math
+    from src.telemetry.models import (
+        AssetRegistrationRequest,
+        MeasurementType,
+        ScalarReading,
+        SensorRegistrationRequest,
+        TelemetryBatch,
+        TelemetrySourceType,
+    )
+    from src.telemetry.service import TelemetryService
+
+    server = _FakePostgresServer()
+    monkeypatch.setattr(db_mod.psycopg, "connect", server.connect)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DATABASE_URL", FAKE_NEON_URL)
+    monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
+    apply_postgres_migrations(DatabaseEngine(database_url=FAKE_NEON_URL))
+    reset_db_engine()
+
+    # Instance 1 registers asset, sensors, vibration batch features, and scalar reading
+    svc1 = TelemetryService()
+    created_asset = svc1.create_asset_from_request(
+        AssetRegistrationRequest(
+            asset_id="MOTOR-PG-99",
+            asset_name="Drive Motor 99",
+            asset_type="INDUCTION_MOTOR",
+            location="Bay 7",
+            metadata={"rated_kw": 90.0},
+        )
+    )
+    assert created_asset.metadata == {"rated_kw": 90.0}
+
+    svc1.create_sensor_from_request(
+        SensorRegistrationRequest(
+            sensor_id="VIB-PG-99",
+            asset_id="MOTOR-PG-99",
+            sensor_name="DE Accelerometer",
+            nominal_sampling_rate_hz=1000.0,
+            window_size_samples=256,
+            overlap_ratio=0.5,
+        )
+    )
+    svc1.create_sensor_from_request(
+        SensorRegistrationRequest(
+            sensor_id="TEMP-PG-99",
+            asset_id="MOTOR-PG-99",
+            sensor_name="Stator RTD",
+            sensor_type="TEMPERATURE",
+            measurement_type="TEMPERATURE",
+            measurement_unit="degC",
+            nominal_sampling_rate_hz=1.0,
+        )
+    )
+
+    samples = [0.4 * math.sin(2.0 * math.pi * 60.0 * (i / 1000.0)) for i in range(2048)]
+    batch = TelemetryBatch(
+        batch_id="pg_batch_01",
+        asset_id="MOTOR-PG-99",
+        sensor_id="VIB-PG-99",
+        sequence_number=1,
+        sample_rate_hz=1000.0,
+        sample_count=2048,
+        samples=samples,
+        measurement_unit="g",
+    )
+    ingest_res = svc1.ingest_vibration_batch(batch)
+    assert ingest_res["status"] == "accepted"
+    assert ingest_res["features_extracted"] >= 1
+
+    svc1.ingest_scalar_reading(
+        ScalarReading(
+            asset_id="MOTOR-PG-99",
+            sensor_id="TEMP-PG-99",
+            measurement_type=MeasurementType.TEMPERATURE,
+            measurement_unit="degC",
+            value=71.5,
+            source_type=TelemetrySourceType.LIVE,
+        )
+    )
+
+    # Confirm raw waveform sample arrays are NOT persisted in telemetry_records
+    tel_rows = TelemetryRepository().get_recent("MOTOR-PG-99", limit=20)
+    assert len(tel_rows) >= 2
+    for row in tel_rows:
+        assert "samples" not in row["features"]
+
+    # Completely independent Instance 2 (cold process) recovers all persisted state
+    svc2 = TelemetryService()
+    recovered_asset = svc2.get_asset("MOTOR-PG-99")
+    assert recovered_asset is not None
+    assert recovered_asset.asset_name == "Drive Motor 99"
+    assert recovered_asset.metadata == {"rated_kw": 90.0}
+    assert any(a.asset_id == "MOTOR-PG-99" for a in svc2.list_assets())
+
+    recovered_sensors = svc2.list_sensors("MOTOR-PG-99")
+    assert {s.sensor_id for s in recovered_sensors} == {"VIB-PG-99", "TEMP-PG-99"}
+    vib_sensor = svc2.get_sensor("VIB-PG-99")
+    assert vib_sensor is not None and vib_sensor.window_size_samples == 256
+
+    hist_feats = svc2.get_historical_features("MOTOR-PG-99", limit=10)
+    assert len(hist_feats) >= 1
+    assert hist_feats[-1].asset_id == "MOTOR-PG-99"
+
+    latest = svc2.get_latest_asset_telemetry("MOTOR-PG-99")
+    assert latest["latest_feature"] is not None
+    assert latest["latest_window"] is None  # Transient waveform window is process-local only
+    assert "TEMP-PG-99" in latest["sensor_readings"]
+    assert latest["sensor_readings"]["TEMP-PG-99"]["value"] == pytest.approx(71.5)
+
+    # Soft deletion via svc1 is immediately observed by svc2
+    assert svc1.delete_asset("MOTOR-PG-99") is True
+    assert svc2.get_asset("MOTOR-PG-99") is None
+    assert any(a.asset_id == "MOTOR-PG-99" and not a.is_active for a in svc2.list_assets(include_inactive=True))
+
+
+def test_two_independent_diagnostic_services_and_alert_status_persistence(monkeypatch):
+    from src.diagnostics.models import AlertStatus, AnomalyLevel
+    from src.diagnostics.service import DiagnosticService
+    from src.telemetry.models import AssetRegistrationRequest, OperationalFeatureRecord, TelemetrySourceType
+    from src.telemetry.service import TelemetryService
+
+    server = _FakePostgresServer()
+    monkeypatch.setattr(db_mod.psycopg, "connect", server.connect)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DATABASE_URL", FAKE_NEON_URL)
+    monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
+    apply_postgres_migrations(DatabaseEngine(database_url=FAKE_NEON_URL))
+    reset_db_engine()
+
+    tel_svc = TelemetryService()
+    tel_svc.create_asset_from_request(
+        AssetRegistrationRequest(
+            asset_id="DIAG-PG-01",
+            asset_name="Compressor 1",
+            asset_type="COMPRESSOR",
+        )
+    )
+
+    diag_sensor_id = _seed_diag_sensor(tel_svc, "DIAG-PG-01")
+    diag1 = DiagnosticService()
+    created_alert = None
+    for idx in range(3):
+        feat = OperationalFeatureRecord(
+            asset_id="DIAG-PG-01",
+            sensor_id=diag_sensor_id,
+            window_id=f"win_pg_{idx}",
+            timestamp=f"2026-11-28T12:00:0{idx}Z",
+            rms_g=1.80,
+            mean_abs_g=1.20,
+            peak_abs_g=6.20,
+            peak_to_peak_g=11.50,
+            skewness=1.10,
+            pearson_kurtosis=8.80,
+            crest_factor=8.10,
+            shape_factor=2.20,
+            impulse_factor=7.10,
+            dominant_frequency_hz=115.0,
+            spectral_centroid_hz=1750.0,
+            spectral_spread_hz=820.0,
+            source_type=TelemetrySourceType.LIVE,
+        )
+        TelemetryRepository().record_feature(
+            sensor_id=diag_sensor_id,
+            asset_id="DIAG-PG-01",
+            timestamp=feat.timestamp,
+            features=feat.model_dump(),
+        )
+        _, alert = diag1.evaluate_operational_features(feat)
+        created_alert = alert
+
+    assert created_alert is not None
+    assert created_alert.status == AlertStatus.CREATED
+    assert created_alert.severity in (AnomalyLevel.MODERATE, AnomalyLevel.HIGH, AnomalyLevel.CRITICAL)
+
+    # Cold Instance 2 sees durable anomaly summary, trends, and CREATED alert
+    diag2 = DiagnosticService()
+    summary2 = diag2.get_asset_diagnostic_summary("DIAG-PG-01")
+    assert summary2.current_anomaly_score > 0.60
+    assert summary2.current_anomaly_level in (AnomalyLevel.HIGH, AnomalyLevel.CRITICAL)
+    assert len(summary2.feature_deviations) > 0
+    assert summary2.active_alerts_count == 1
+    assert summary2.active_alerts[0].alert_id == created_alert.alert_id
+
+    trends2 = diag2.get_condition_trends("DIAG-PG-01", limit=10)
+    assert trends2["data_points"] == 3
+    assert all(pt["anomaly_score"] > 0.60 for pt in trends2["trends"])
+
+    # Acknowledge alert on Instance 2, verify on Cold Instance 3
+    acked = diag2.alert_manager.acknowledge_alert(created_alert.alert_id, acknowledged_by="op_vercel")
+    assert acked is not None and acked.status == AlertStatus.ACKNOWLEDGED
+
+    diag3 = DiagnosticService()
+    alerts3 = diag3.alert_manager.list_alerts(asset_id="DIAG-PG-01", status_filter=AlertStatus.ACKNOWLEDGED)
+    assert len(alerts3) == 1
+    assert alerts3[0].acknowledged_by == "op_vercel"
+
+    # Resolve alert on Instance 3, verify on Cold Instance 4
+    resolved = diag3.alert_manager.resolve_alert(
+        created_alert.alert_id,
+        resolved_by="maint_vercel",
+        notes="Replaced worn drive bearing",
+    )
+    assert resolved is not None and resolved.status == AlertStatus.RESOLVED
+
+    diag4 = DiagnosticService()
+    alerts4 = diag4.alert_manager.list_alerts(asset_id="DIAG-PG-01", status_filter=AlertStatus.RESOLVED)
+    assert len(alerts4) == 1
+    assert alerts4[0].resolution_notes == "Replaced worn drive bearing"
+    assert alerts4[0].acknowledged_by == "op_vercel"
+    assert alerts4[0].resolved_at is not None
+
+    summary4 = diag4.get_asset_diagnostic_summary("DIAG-PG-01")
+    assert summary4.active_alerts_count == 0
+
+
+def _seed_diag_sensor(tel_svc: Any, asset_id: str) -> str:
+    from src.telemetry.models import SensorRegistrationRequest
+
+    sid = "ACCEL-DIAG-01"
+    if tel_svc.get_sensor(sid) is None:
+        tel_svc.create_sensor_from_request(
+            SensorRegistrationRequest(sensor_id=sid, asset_id=asset_id, sensor_name="Diag Sensor")
+        )
+    return sid
+
+
+def test_metrics_discloses_per_instance_scope_distinct_from_durable_records(monkeypatch):
+    from tests.auth_helpers import get_auth_headers
+
+    client = TestClient(app)
+    res = client.get("/api/v2/metrics", headers=get_auth_headers("MAINTAINER"))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["system"]["metrics_scope"] == "per_instance_process_local"
+    assert body["system"]["rate_limit_scope"] == "per_instance_in_memory"
+    assert "durable_entities" in body["telemetry"]
+    assert "transient_instance_state" in body["telemetry"]
