@@ -146,9 +146,13 @@ def _install_fail_fast_safeguards() -> None:
 
     @functools.wraps(orig_engine_init)
     def guarded_engine_init(self, db_path=None, *args, **kwargs):
-        using_pg = bool(kwargs.get("database_url")) or (
-            db_path is None
-            and (db_mod.get_database_url() is not None or db_mod.is_production_environment())
+        using_pg = (
+            bool(kwargs.get("database_url"))
+            or kwargs.get("backend") in ("postgres", "postgresql")
+            or (
+                db_path is None
+                and (db_mod.get_database_url() is not None or db_mod.is_production_environment())
+            )
         )
         if not using_pg:
             effective = Path(db_path) if db_path else db_mod.get_database_path()
