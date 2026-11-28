@@ -790,7 +790,7 @@ class TelemetryRepository(_BaseRepository):
             cursor.execute(
                 f"""
                 SELECT * FROM telemetry_records WHERE asset_id = {ph}
-                ORDER BY timestamp DESC LIMIT {ph};
+                ORDER BY timestamp DESC, id DESC LIMIT {ph};
                 """,
                 (asset_id, limit),
             )
@@ -814,8 +814,9 @@ class AlertRepository(_BaseRepository):
         triggered_value: float,
         threshold_value: float,
         message: str,
+        created_at: Optional[str] = None,
     ) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+        now = created_at or datetime.now(timezone.utc).isoformat()
         ph = self._ph
         with self.engine.get_connection() as conn:
             cursor = conn.cursor()
@@ -826,6 +827,65 @@ class AlertRepository(_BaseRepository):
                 """,
                 (alert_id, asset_id, sensor_id, severity, status, triggered_value, threshold_value, message, now),
             )
+
+    def upsert(
+        self,
+        alert_id: str,
+        asset_id: str,
+        sensor_id: Optional[str],
+        severity: str,
+        status: str,
+        triggered_value: float,
+        threshold_value: float,
+        message: str,
+        created_at: Optional[str] = None,
+        resolved_at: Optional[str] = None,
+        acknowledged_by: Optional[str] = None,
+        resolution_notes: Optional[str] = None,
+    ) -> None:
+        now = created_at or datetime.now(timezone.utc).isoformat()
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                f"""
+                INSERT INTO alert_records (
+                    alert_id, asset_id, sensor_id, severity, status,
+                    triggered_value, threshold_value, message, created_at,
+                    resolved_at, acknowledged_by, resolution_notes
+                ) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
+                ON CONFLICT (alert_id) DO UPDATE SET
+                    severity = EXCLUDED.severity,
+                    status = EXCLUDED.status,
+                    triggered_value = EXCLUDED.triggered_value,
+                    message = EXCLUDED.message,
+                    resolved_at = COALESCE(EXCLUDED.resolved_at, alert_records.resolved_at),
+                    acknowledged_by = COALESCE(EXCLUDED.acknowledged_by, alert_records.acknowledged_by),
+                    resolution_notes = COALESCE(EXCLUDED.resolution_notes, alert_records.resolution_notes);
+                """,
+                (
+                    alert_id,
+                    asset_id,
+                    sensor_id,
+                    severity,
+                    status,
+                    triggered_value,
+                    threshold_value,
+                    message,
+                    now,
+                    resolved_at,
+                    acknowledged_by,
+                    resolution_notes,
+                ),
+            )
+
+    def get(self, alert_id: str) -> Optional[Dict[str, Any]]:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(f"SELECT * FROM alert_records WHERE alert_id = {ph};", (alert_id,))
+            row = cursor.fetchone()
+            return dict(row) if row else None
 
     def update_status(
         self,
@@ -901,7 +961,7 @@ class AuditRepository(_BaseRepository):
         ph = self._ph
         with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute(f"SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT {ph};", (limit,))
+            cursor.execute(f"SELECT * FROM audit_logs ORDER BY timestamp DESC, id DESC LIMIT {ph};", (limit,))
             rows = cursor.fetchall()
             results = []
             for row in rows:
@@ -1094,7 +1154,7 @@ class RULPredictionRepository(_BaseRepository):
                 f"""
                 SELECT * FROM rul_predictions
                 WHERE asset_id = {ph}
-                ORDER BY prediction_timestamp DESC
+                ORDER BY prediction_timestamp DESC, id DESC
                 LIMIT 1;
                 """,
                 (asset_id,),
@@ -1179,7 +1239,7 @@ class AnomalyRepository(_BaseRepository):
                 f"""
                 SELECT * FROM anomaly_records
                 WHERE asset_id = {ph}
-                ORDER BY timestamp DESC
+                ORDER BY timestamp DESC, id DESC
                 LIMIT {ph};
                 """,
                 (asset_id, limit),
