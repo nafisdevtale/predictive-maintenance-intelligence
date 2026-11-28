@@ -14,6 +14,8 @@ import {
   fetchV2Models,
   fetchV2Schemas,
   fetchV2AuditTrail,
+  formatApiError,
+  isUnauthorizedError,
 } from "@/lib/api";
 import {
   Download,
@@ -53,35 +55,66 @@ export function DataAuditView({
   const [models, setModels] = useState<V2ModelRecord[]>([]);
   const [schemas, setSchemas] = useState<V2SchemaRecord[]>([]);
   const [auditRecords, setAuditRecords] = useState<V2AuditRecord[]>([]);
-  const { hasRole } = useAuth();
+  const { isAuthenticated, hasRole, handleApiError } = useAuth();
   const canViewAuditTrail = hasRole("ADMIN");
   const [loadingRegistries, setLoadingRegistries] = useState<boolean>(false);
+  const [registryError, setRegistryError] = useState<string | null>(null);
 
   const loadRegistryData = useCallback(async () => {
+    if (!isAuthenticated) return;
     setLoadingRegistries(true);
+    setRegistryError(null);
     try {
-      const [dRes, mRes, sRes, aRes] = await Promise.all([
-        fetchV2Datasets().catch(() => ({ datasets: [] })),
-        fetchV2Models().catch(() => ({ models: [] })),
-        fetchV2Schemas().catch(() => ({ schemas: [] })),
+      const results = await Promise.allSettled([
+        fetchV2Datasets(),
+        fetchV2Models(),
+        fetchV2Schemas(),
         canViewAuditTrail
-          ? fetchV2AuditTrail().catch(() => ({ audit_records: [] }))
-          : Promise.resolve({ audit_records: [] }),
+          ? fetchV2AuditTrail()
+          : Promise.resolve({ audit_records: [] as V2AuditRecord[] }),
       ]);
-      setDatasets(dRes.datasets);
-      setModels(mRes.models);
-      setSchemas(sRes.schemas);
-      setAuditRecords(aRes.audit_records);
-    } catch {
-      // Gracefully handle partial failures
+
+      const unauthorized = results.find(
+        (r): r is PromiseRejectedResult => r.status === "rejected" && isUnauthorizedError(r.reason)
+      );
+      if (unauthorized) {
+        handleApiError(unauthorized.reason);
+        setDatasets([]);
+        setModels([]);
+        setSchemas([]);
+        setAuditRecords([]);
+        return;
+      }
+
+      if (results[0].status === "fulfilled") setDatasets(results[0].value.datasets);
+      if (results[1].status === "fulfilled") setModels(results[1].value.models);
+      if (results[2].status === "fulfilled") setSchemas(results[2].value.schemas);
+      if (results[3].status === "fulfilled") setAuditRecords(results[3].value.audit_records);
+
+      const failures = results.filter(
+        (r): r is PromiseRejectedResult => r.status === "rejected"
+      );
+      if (failures.length > 0) {
+        setRegistryError(
+          formatApiError(failures[0].reason, "Unable to load one or more registry endpoints.")
+        );
+      }
     } finally {
       setLoadingRegistries(false);
     }
-  }, [canViewAuditTrail]);
+  }, [canViewAuditTrail, handleApiError, isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setDatasets([]);
+      setModels([]);
+      setSchemas([]);
+      setAuditRecords([]);
+      setRegistryError(null);
+      return;
+    }
     void loadRegistryData();
-  }, [loadRegistryData]);
+  }, [isAuthenticated, loadRegistryData]);
 
   const handleExportCSV = () => {
     if (sessionReadings.length === 0) return;
@@ -165,14 +198,22 @@ export function DataAuditView({
         </div>
 
         <button
-          onClick={loadRegistryData}
+          type="button"
+          onClick={() => void loadRegistryData()}
           disabled={loadingRegistries}
-          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition border border-slate-200"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition border border-slate-200 disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loadingRegistries ? "animate-spin" : ""}`} />
           <span>Refresh Registries</span>
         </button>
       </div>
+
+      {registryError && (
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-center gap-2" role="alert">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <span>{registryError}</span>
+        </div>
+      )}
 
       {/* Registry Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
@@ -185,7 +226,7 @@ export function DataAuditView({
           }`}
         >
           <Database className="w-3.5 h-3.5" />
-          <span>Datasets ({datasets.length || 5})</span>
+          <span>Datasets ({datasets.length})</span>
         </button>
         <button
           onClick={() => setActiveTab("schemas")}
@@ -196,7 +237,7 @@ export function DataAuditView({
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>Feature Schemas ({schemas.length || 2})</span>
+          <span>Feature Schemas ({schemas.length})</span>
         </button>
         <button
           onClick={() => setActiveTab("models")}
@@ -207,7 +248,7 @@ export function DataAuditView({
           }`}
         >
           <Cpu className="w-3.5 h-3.5" />
-          <span>Model Registry ({models.length || 3})</span>
+          <span>Model Registry ({models.length})</span>
         </button>
         <button
           onClick={() => setActiveTab("audit_log")}
@@ -437,6 +478,18 @@ export function DataAuditView({
                 V2 API audit records are stored in volatile server memory (<code className="font-mono text-[11px] bg-slate-100 px-1 py-0.5 rounded">InferenceEngine._audit_records</code>). They provide process-level observability during active execution and are not persisted to durable database storage. All records reset upon backend service restart.
               </p>
             </div>
+
+            {!canViewAuditTrail && (
+              <div
+                className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs flex items-center gap-2"
+                data-testid="audit-role-notice"
+              >
+                <ShieldCheck className="w-4 h-4 flex-shrink-0 text-amber-600" />
+                <span>
+                  Server-side V2 audit log records require ADMIN role. Local session CSV export remains available when readings exist.
+                </span>
+              </div>
+            )}
 
             {/* V2 API Audit Records Table */}
             {auditRecords.length > 0 ? (
