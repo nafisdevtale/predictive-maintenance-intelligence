@@ -17,11 +17,13 @@ import argparse
 import logging
 import os
 from pathlib import Path
+import sqlite3
 import sys
 from typing import Any, Dict, Optional, Sequence
 
 from src.security.auth import AuthService, validate_production_security_configuration
 from src.storage.db import (
+    REQUIRED_APPLICATION_TABLES,
     DatabaseEngine,
     UserRepository,
     get_database_path,
@@ -62,15 +64,66 @@ def resolve_port(raw_port: Optional[str] = None, default: int = 8000) -> int:
     return port
 
 
+def check_database_read_only(db_path: Optional[Path] = None) -> Dict[str, Any]:
+    """
+    Performs strictly read-only validation of an existing database without creating,
+    initializing, migrating, seeding, or modifying the target file or storage mount.
+    """
+    target_db = Path(db_path) if db_path else get_database_path()
+    if not target_db.exists() or not target_db.is_file():
+        raise FileNotFoundError(
+            f"Check-only validation failed: missing persistent database at '{target_db}'."
+        )
+
+    if is_production_environment():
+        validate_production_security_configuration()
+
+    ro_uri = f"{target_db.resolve().as_uri()}?mode=ro"
+    conn = sqlite3.connect(ro_uri, uri=True, timeout=5.0)
+    try:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
+        existing_tables = {row[0] for row in cursor.fetchall()}
+        missing_tables = [t for t in REQUIRED_APPLICATION_TABLES if t not in existing_tables]
+        if missing_tables:
+            raise RuntimeError(f"Database schema incomplete. Missing tables: {missing_tables}")
+
+        cursor.execute("SELECT count(*) FROM users;")
+        user_count = cursor.fetchone()[0]
+
+        cursor.execute("PRAGMA quick_check;")
+        qc_row = cursor.fetchone()
+        qc_result = qc_row[0] if qc_row else "error"
+        if qc_result != "ok":
+            raise RuntimeError(f"SQLite PRAGMA quick_check integrity failure: {qc_result}")
+
+        return {
+            "mode": "check_only",
+            "db_path": str(target_db),
+            "tables_found": len(existing_tables),
+            "user_count": user_count,
+            "uid": os.getuid() if hasattr(os, "getuid") else None,
+        }
+    finally:
+        conn.close()
+
+
 def prepare_database_for_startup(
     db_path: Optional[Path] = None,
     allow_initial_bootstrap: Optional[bool] = None,
+    check_only: bool = False,
 ) -> Dict[str, Any]:
     """
     Validates mount permissions and enforces fail-closed production DB semantics.
     Never modifies or falls back from the configured DATABASE_PATH.
+    When check_only=True, delegates exclusively to check_database_read_only() and
+    behaves identically regardless of ALLOW_INITIAL_DB_BOOTSTRAP.
     """
     target_db = Path(db_path) if db_path else get_database_path()
+    if check_only:
+        return check_database_read_only(db_path=target_db)
+
     storage_dir = target_db.parent
     is_prod = is_production_environment()
     bootstrap_enabled = (
@@ -137,14 +190,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--check-only",
         action="store_true",
-        help="Run storage/database startup checks (and optional bootstrap) without starting Uvicorn.",
+        help="Run strictly read-only database & config validation without creating/modifying DB or starting Uvicorn.",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
-    port = resolve_port()
-    status = prepare_database_for_startup()
+    try:
+        port = resolve_port()
+        status = prepare_database_for_startup(check_only=args.check_only)
+    except Exception as exc:
+        logger.error("Startup validation failed: %s", exc)
+        return 1
+
     logger.info(
         "Database startup check passed: mode=%s tables=%s users=%s uid=%s port=%s workers=1",
         status["mode"],
