@@ -299,6 +299,7 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
               type="button"
               onClick={() => void handleStep()}
               disabled={isRunning || loading || !simState || !canOperate}
+              aria-label="Step Single Tick"
               className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
               title={!canOperate ? "Requires OPERATOR role or higher" : "Step Single Tick"}
             >
@@ -312,6 +313,7 @@ export function SimulatorView({ onSessionReadingAdded, decisionThreshold }: Simu
                 void handleInitialize();
               }}
               disabled={loading || !canOperate}
+              aria-label="Reset Simulator"
               className="p-2 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
               title={!canOperate ? "Requires OPERATOR role or higher" : "Reset Simulator"}
             >
