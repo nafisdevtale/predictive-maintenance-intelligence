@@ -263,16 +263,38 @@ export function IntelligenceView({
     }
   }, [activeSection, canOperate, isAuthenticated, loadRulTrajectory, runRulPrediction]);
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[360px] text-slate-500">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-3" />
-        <p className="text-xs font-medium">Loading intelligence metrics and statistical models...</p>
-      </div>
-    );
-  }
+  const contractIssues =
+    activeTrack === "ai4i" && metrics ? validateAi4iMetricsContract(metrics) : [];
+  const hasContractError = contractIssues.length > 0;
 
-  if (!metrics || !stats) {
+  if (activeTrack !== "ai4i") {
+    if (loading) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[360px] text-slate-500">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-3" />
+          <p className="text-xs font-medium">Loading intelligence metrics and statistical models...</p>
+        </div>
+      );
+    }
+
+    if (!metrics || !stats) {
+      return (
+        <div className="p-8 bg-white border border-slate-200 rounded-xl text-center text-slate-600">
+          <p className="text-sm font-medium">Intelligence data currently unavailable.</p>
+          <p className="text-xs text-slate-500 mt-1">Please verify backend API connectivity.</p>
+        </div>
+      );
+    }
+  } else if (!metrics) {
+    if (loading) {
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[360px] text-slate-500">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-3" />
+          <p className="text-xs font-medium">Loading intelligence metrics and statistical models...</p>
+        </div>
+      );
+    }
+
     return (
       <div className="p-8 bg-white border border-slate-200 rounded-xl text-center text-slate-600">
         <p className="text-sm font-medium">Intelligence data currently unavailable.</p>
@@ -280,9 +302,6 @@ export function IntelligenceView({
       </div>
     );
   }
-
-  const contractIssues = validateAi4iMetricsContract(metrics);
-  const hasContractError = contractIssues.length > 0;
 
   // AI4I Selected Metrics
   const oofRF =
@@ -376,6 +395,34 @@ export function IntelligenceView({
       ===================================================================== */}
       {activeTrack === "ai4i" && (
         <div className="space-y-6">
+          {loading && (
+            <div
+              data-testid="ai4i-loading-indicator"
+              className="px-4 py-2.5 bg-indigo-50 border border-indigo-200 rounded-xl text-indigo-800 text-xs flex items-center gap-2"
+            >
+              <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-indigo-600 flex-shrink-0" />
+              <span>Refreshing pending intelligence data...</span>
+            </div>
+          )}
+
+          {hasContractError && (
+            <div
+              role="alert"
+              data-testid="ai4i-metrics-contract-alert"
+              className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 space-y-1.5"
+            >
+              <div className="flex items-center gap-2 font-semibold text-xs">
+                <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                <span>AI4I Evaluation Metrics Contract Incomplete or Malformed</span>
+              </div>
+              <p className="text-xs text-rose-800">
+                The backend AI4I evaluation metrics response failed contract validation ({contractIssues.slice(0, 3).join("; ")}
+                {contractIssues.length > 3 ? `; +${contractIssues.length - 3} more` : ""}). Model comparison and
+                Production Choice recommendations cannot be validated until canonical metrics are restored.
+              </p>
+            </div>
+          )}
+
           {/* Sub Navigation (Models vs Statistics) */}
           <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
             <button
@@ -415,24 +462,6 @@ export function IntelligenceView({
 
           {activeSection === "models" && (
             <div className="space-y-6">
-              {hasContractError && (
-                <div
-                  role="alert"
-                  data-testid="ai4i-metrics-contract-alert"
-                  className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 space-y-1.5"
-                >
-                  <div className="flex items-center gap-2 font-semibold text-xs">
-                    <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                    <span>AI4I Evaluation Metrics Contract Incomplete or Malformed</span>
-                  </div>
-                  <p className="text-xs text-rose-800">
-                    The backend AI4I evaluation metrics response failed contract validation ({contractIssues.slice(0, 3).join("; ")}
-                    {contractIssues.length > 3 ? `; +${contractIssues.length - 3} more` : ""}). Model comparison and
-                    Production Choice recommendations cannot be validated until canonical metrics are restored.
-                  </p>
-                </div>
-              )}
-
               {/* Filter Controls */}
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4 text-xs">
                 <div className="flex items-center gap-3">
@@ -783,45 +812,71 @@ export function IntelligenceView({
                   <h3 className="text-sm font-semibold text-slate-900">SciPy Non-Parametric Hypothesis Tests</h3>
                   <p className="text-xs text-slate-500">Mann-Whitney U tests with Benjamini-Hochberg FDR correction (α = 0.05)</p>
                 </div>
-                <span className="text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">
-                  N = 10,000 observations
-                </span>
+                {stats && (
+                  <span className="text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">
+                    N = {formatLocaleNumber(stats.sample_size)} observations
+                  </span>
+                )}
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 text-[10px] uppercase font-mono border-b border-slate-200">
-                    <tr>
-                      <th className="py-2.5 px-3">Telemetry Feature</th>
-                      <th className="py-2.5 px-3">Median Non-Failure</th>
-                      <th className="py-2.5 px-3">Median Failure</th>
-                      <th className="py-2.5 px-3">U-Statistic</th>
-                      <th className="py-2.5 px-3">Rank-Biserial r</th>
-                      <th className="py-2.5 px-3">FDR p-value</th>
-                      <th className="py-2.5 px-3 text-right">Significance</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono">
-                    {(Array.isArray(stats.numeric_tests) ? stats.numeric_tests : []).map((test) => (
-                      <tr key={test.feature} className="hover:bg-slate-50/80">
-                        <td className="py-2 px-3 font-sans font-medium text-slate-800">{test.feature}</td>
-                        <td className="py-2 px-3 text-slate-600">{formatFixed(test.median_non_failure, 1)}</td>
-                        <td className="py-2 px-3 text-slate-900 font-semibold">{formatFixed(test.median_failure, 1)}</td>
-                        <td className="py-2 px-3 text-slate-500">{formatLocaleNumber(test.u_statistic)}</td>
-                        <td className="py-2 px-3 text-indigo-600 font-semibold">{formatFixed(test.rank_biserial_r, 3)}</td>
-                        <td className="py-2 px-3 text-slate-500">{formatExponential(test.fdr_adjusted_p_value, 2)}</td>
-                        <td className="py-2 px-3 text-right">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                            test.is_significant_fdr ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-                          }`}>
-                            {test.is_significant_fdr ? "SIGNIFICANT" : "NOT SIG"}
-                          </span>
-                        </td>
+              {!stats ? (
+                loading ? (
+                  <div
+                    data-testid="ai4i-statistics-loading"
+                    className="py-10 flex flex-col items-center justify-center text-slate-500 text-xs"
+                  >
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600 mb-2" />
+                    <span>Loading statistical hypothesis tests...</span>
+                  </div>
+                ) : (
+                  <div
+                    data-testid="ai4i-statistics-unavailable"
+                    className="p-6 bg-slate-50 border border-dashed border-slate-200 rounded-lg text-center space-y-1 text-slate-600"
+                  >
+                    <p className="text-xs font-semibold text-slate-800">
+                      Statistical hypothesis test results are currently unavailable.
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      The backend statistics payload could not be loaded; model metrics remain accessible above.
+                    </p>
+                  </div>
+                )
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-600 text-[10px] uppercase font-mono border-b border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-3">Telemetry Feature</th>
+                        <th className="py-2.5 px-3">Median Non-Failure</th>
+                        <th className="py-2.5 px-3">Median Failure</th>
+                        <th className="py-2.5 px-3">U-Statistic</th>
+                        <th className="py-2.5 px-3">Rank-Biserial r</th>
+                        <th className="py-2.5 px-3">FDR p-value</th>
+                        <th className="py-2.5 px-3 text-right">Significance</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-mono">
+                      {(Array.isArray(stats?.numeric_tests) ? stats.numeric_tests : []).map((test) => (
+                        <tr key={test.feature} className="hover:bg-slate-50/80">
+                          <td className="py-2 px-3 font-sans font-medium text-slate-800">{test.feature}</td>
+                          <td className="py-2 px-3 text-slate-600">{formatFixed(test.median_non_failure, 1)}</td>
+                          <td className="py-2 px-3 text-slate-900 font-semibold">{formatFixed(test.median_failure, 1)}</td>
+                          <td className="py-2 px-3 text-slate-500">{formatLocaleNumber(test.u_statistic)}</td>
+                          <td className="py-2 px-3 text-indigo-600 font-semibold">{formatFixed(test.rank_biserial_r, 3)}</td>
+                          <td className="py-2 px-3 text-slate-500">{formatExponential(test.fdr_adjusted_p_value, 2)}</td>
+                          <td className="py-2 px-3 text-right">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                              test.is_significant_fdr ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+                            }`}>
+                              {test.is_significant_fdr ? "SIGNIFICANT" : "NOT SIG"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
