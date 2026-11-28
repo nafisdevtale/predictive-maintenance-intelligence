@@ -57,16 +57,18 @@ export function MonitoringView({
   // Live Telemetry Stream State
   const [liveTelemetry, setLiveTelemetry] = useState<AssetTelemetrySummary | null>(null);
   const [liveLoading, setLiveLoading] = useState<boolean>(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const [selectedCondition, setSelectedCondition] = useState<string>("STABLE_BASELINE");
   const [simMessage, setSimMessage] = useState<string | null>(null);
 
   const loadLiveTelemetry = async () => {
     try {
       setLiveLoading(true);
+      setLiveError(null);
       const data = await fetchAssetTelemetry("PUMP-01");
       setLiveTelemetry(data);
-    } catch {
-      // Keep previous state if API error
+    } catch (err: any) {
+      setLiveError(err?.message || "Unable to fetch live asset telemetry.");
     } finally {
       setLiveLoading(false);
     }
@@ -228,10 +230,39 @@ export function MonitoringView({
       {/* =====================================================================
           STAGE 4A: LIVE TELEMETRY STREAM & WAVEFORM PREVIEW
       ===================================================================== */}
-      {activeTrack === "live" && (
+      {activeTrack === "live" && (() => {
+        const dq = liveTelemetry?.data_quality ?? null;
+        const totalEvents = dq && typeof dq.total_quality_events === "number" ? dq.total_quality_events : null;
+        const rejectedCount = dq && typeof dq.rejected_batches === "number" ? dq.rejected_batches : 0;
+        const dqStatus = dq?.status ?? (totalEvents === null ? "UNAVAILABLE" : rejectedCount > 0 ? "DEGRADED" : totalEvents > 0 ? "WARNING" : "HEALTHY");
+
+        const qualityBadgeClass =
+          dqStatus === "HEALTHY"
+            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+            : dqStatus === "WARNING"
+            ? "bg-amber-50 text-amber-800 border-amber-200"
+            : dqStatus === "DEGRADED"
+            ? "bg-rose-50 text-rose-700 border-rose-200"
+            : "bg-slate-100 text-slate-600 border-slate-200";
+
+        const qualityLabel =
+          dqStatus === "UNAVAILABLE"
+            ? "Quality: UNAVAILABLE"
+            : dqStatus === "HEALTHY"
+            ? "Quality: HEALTHY (0 Events)"
+            : `Quality: ${dqStatus} (${totalEvents ?? 0} Events)`;
+
+        return (
         <div className="space-y-6">
           {/* Simulator Control & Quality Header */}
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            {liveError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-center gap-2" role="alert">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                <span>{liveError}</span>
+              </div>
+            )}
+
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b border-slate-100">
               <div>
                 <span className="text-[10px] font-mono text-slate-400 uppercase">Monitored Asset</span>
@@ -244,13 +275,41 @@ export function MonitoringView({
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Status: {liveTelemetry?.operating_status || "OPERATIONAL"}
+                  Status: {liveTelemetry?.operating_status || "UNKNOWN"}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-50 text-slate-700 border border-slate-200">
-                  Quality: {liveTelemetry?.data_quality.total_quality_events === 0 ? "EXCELLENT" : "ANOMALIES DETECTED"}
+                <span
+                  data-testid="telemetry-quality-badge"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${qualityBadgeClass}`}
+                >
+                  {qualityLabel}
                 </span>
               </div>
             </div>
+
+            {dq && (
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-mono bg-slate-50 border border-slate-100 rounded-lg p-2.5" data-testid="telemetry-quality-counters">
+                <div>
+                  <span className="text-slate-400 block text-[10px]">Received</span>
+                  <span className="font-bold text-slate-800">{dq.received_batches}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px]">Accepted</span>
+                  <span className="font-bold text-emerald-700">{dq.accepted_batches}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px]">Rejected</span>
+                  <span className="font-bold text-rose-700">{dq.rejected_batches}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px]">Duplicates</span>
+                  <span className="font-bold text-amber-700">{dq.duplicate_batches}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[10px]">Seq Gaps</span>
+                  <span className="font-bold text-amber-700">{dq.sequence_gaps}</span>
+                </div>
+              </div>
+            )}
 
             {/* Ingestion Simulator Controls */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -353,7 +412,8 @@ export function MonitoringView({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* =====================================================================
           AI4I TELEMETRY MONITORING
