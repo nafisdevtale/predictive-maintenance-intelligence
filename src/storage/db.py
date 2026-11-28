@@ -38,11 +38,22 @@ class DatabaseConfigurationError(RuntimeError):
     """Raised when production database configuration is missing or invalid."""
 
 
+def is_vercel_production_environment() -> bool:
+    """Returns True when Vercel's system variable VERCEL_ENV equals 'production'."""
+    return os.environ.get("VERCEL_ENV", "").strip().lower() == "production"
+
+
 def is_production_environment() -> bool:
-    """Returns True when ENVIRONMENT=production/prod or IS_PRODUCTION=true/1."""
+    """
+    Returns True when production mode is active via:
+    - ENVIRONMENT in ('production', 'prod')
+    - IS_PRODUCTION in ('true', '1')
+    - VERCEL_ENV == 'production'
+    """
     return (
         os.environ.get("ENVIRONMENT", "").strip().lower() in ("production", "prod")
         or os.environ.get("IS_PRODUCTION", "").strip().lower() in ("true", "1")
+        or is_vercel_production_environment()
     )
 
 
@@ -79,7 +90,9 @@ def validate_postgres_url(url: Optional[str]) -> str:
     if url is None or not str(url).strip():
         raise DatabaseConfigurationError(
             "Production startup aborted: DATABASE_URL is missing. "
-            "A valid PostgreSQL connection URL is required when ENVIRONMENT=production."
+            "A valid PostgreSQL connection URL is required when running in production "
+            "(ENVIRONMENT=production, IS_PRODUCTION=true, or VERCEL_ENV=production); "
+            "SQLite fallback is disabled."
         )
 
     raw = str(url).strip()
@@ -203,6 +216,43 @@ def get_expected_database_identity(
         return ("postgresql", pg_url or "")
     assert sqlite_path is not None
     return ("sqlite", str(sqlite_path.resolve(strict=False)))
+
+
+def get_safe_startup_diagnostics(
+    *,
+    db_path: Optional[Path] = None,
+    database_url: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Returns strictly sanitized, credential-free runtime environment diagnostics for
+    startup logging. Never exposes DATABASE_URL values, passwords, or secrets.
+    """
+    env_raw = os.environ.get("ENVIRONMENT")
+    env_present = bool(env_raw is not None and env_raw.strip())
+
+    vercel_env_raw = os.environ.get("VERCEL_ENV")
+    vercel_env_present = bool(vercel_env_raw is not None and vercel_env_raw.strip())
+    vercel_env_value = vercel_env_raw.strip() if vercel_env_present else None
+
+    effective_url = database_url if database_url is not None else get_database_url()
+    database_url_present = bool(effective_url and effective_url.strip())
+
+    try:
+        selected_backend, _, _ = _resolve_backend_target(
+            db_path=db_path,
+            database_url=database_url,
+        )
+    except DatabaseConfigurationError:
+        selected_backend = "none (fail-closed)"
+
+    return {
+        "vercel_production_detected": is_vercel_production_environment(),
+        "environment_present": env_present,
+        "vercel_env_present": vercel_env_present,
+        "vercel_env": vercel_env_value,
+        "database_url_present": database_url_present,
+        "selected_backend": selected_backend,
+    }
 
 
 class DatabaseEngine:
