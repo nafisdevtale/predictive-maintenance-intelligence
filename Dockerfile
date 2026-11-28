@@ -58,7 +58,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PORT=8000 \
     DATABASE_PATH=/app/data/production_maintenance.db \
-    ENABLE_CWRU_RESEARCH_INFERENCE=false
+    ENABLE_CWRU_RESEARCH_INFERENCE=false \
+    ALLOW_INITIAL_DB_BOOTSTRAP=false
 
 # Persistent volume mount point for SQLite database and WAL journals
 # NOTE: Host volume mounts must grant write access to UID 10001
@@ -67,13 +68,13 @@ VOLUME ["/app/data"]
 # Switch to unprivileged runtime user
 USER 10001:10001
 
-# Expose HTTP port
+# Expose default HTTP port (runtime binds to ${PORT:-8000})
 EXPOSE 8000
 
-# Container healthcheck using the readiness probe
+# Container healthcheck against public /health on configured runtime PORT
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8000/api/v2/health/ready || exit 1
+    CMD sh -c 'curl -fsS "http://127.0.0.1:${PORT:-8000}/health" >/dev/null || exit 1'
 
-# Production Entrypoint: Strictly ONE worker process
-# (Multiple workers are unsupported due to in-memory buffers and SQLite write serialization)
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# Production Entrypoint: Verify mount + DB readiness (or explicit one-time bootstrap),
+# then exec strictly ONE Uvicorn worker bound to 0.0.0.0:${PORT:-8000}
+CMD ["python", "-m", "src.storage.bootstrap"]
