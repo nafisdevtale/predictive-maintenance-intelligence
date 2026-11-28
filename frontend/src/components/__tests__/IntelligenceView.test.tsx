@@ -610,4 +610,85 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
       expect(screen.getByText(/delivering superior PR-AUC \(0\.869 vs 0\.466\)/i)).toBeInTheDocument();
     });
   });
+
+  it("9. Preserves AI4I contract warning when metrics are malformed and stats is null (loading=false)", () => {
+    const malformedMetrics = {
+      ...REAL_SHAPE_METRICS,
+      held_out_test_results: {},
+    } as unknown as MetricsResponse;
+
+    render(
+      <AuthProvider>
+        <IntelligenceView metrics={malformedMetrics} stats={null} loading={false} activeTrack="ai4i" />
+      </AuthProvider>
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/AI4I Evaluation Metrics Contract Incomplete or Malformed/i);
+    expect(screen.getByTestId("ai4i-comparison-unavailable")).toBeInTheDocument();
+    expect(screen.getByTestId("ai4i-production-choice-unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/Production Choice: Random Forest/i)).not.toBeInTheDocument();
+  });
+
+  it("10. Preserves AI4I contract warning when metrics are malformed and stats is null while loading=true", () => {
+    const malformedMetrics = {
+      ...REAL_SHAPE_METRICS,
+      out_of_fold_validation_results: {},
+    } as unknown as MetricsResponse;
+
+    render(
+      <AuthProvider>
+        <IntelligenceView metrics={malformedMetrics} stats={null} loading={true} activeTrack="ai4i" />
+      </AuthProvider>
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/AI4I Evaluation Metrics Contract Incomplete or Malformed/i);
+    expect(screen.getByTestId("ai4i-loading-indicator")).toBeInTheDocument();
+    expect(screen.queryByText(/Production Choice: Random Forest/i)).not.toBeInTheDocument();
+  });
+
+  it("11. Preserves AI4I contract warning when metrics are malformed and valid stats are present while loading=true", () => {
+    const malformedMetrics = {
+      ...REAL_SHAPE_METRICS,
+      held_out_test_results: {
+        ...REAL_SHAPE_METRICS.held_out_test_results,
+        random_forest: {
+          ...REAL_SHAPE_METRICS.held_out_test_results.random_forest,
+          training_selected_threshold: {
+            ...REAL_SHAPE_METRICS.held_out_test_results.random_forest.training_selected_threshold,
+            average_precision_pr_auc: Number.NaN,
+          },
+        },
+      },
+    } as unknown as MetricsResponse;
+
+    render(
+      <AuthProvider>
+        <IntelligenceView metrics={malformedMetrics} stats={REAL_SHAPE_STATS} loading={true} activeTrack="ai4i" />
+      </AuthProvider>
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/AI4I Evaluation Metrics Contract Incomplete or Malformed/i);
+    expect(screen.getByTestId("ai4i-loading-indicator")).toBeInTheDocument();
+    expect(screen.queryByText(/Production Choice: Random Forest/i)).not.toBeInTheDocument();
+  });
+
+  it("12. Renders AI4I models cleanly and shows statistics unavailable state when valid metrics are present but stats is null", () => {
+    render(
+      <AuthProvider>
+        <IntelligenceView metrics={REAL_SHAPE_METRICS} stats={null} loading={false} activeTrack="ai4i" />
+      </AuthProvider>
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText(/Production Choice: Random Forest/i)).toBeInTheDocument();
+    expect(screen.getByText(/delivering superior PR-AUC \(0\.869 vs 0\.466\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Statistical Hypothesis Tests/i }));
+    expect(screen.getByTestId("ai4i-statistics-unavailable")).toHaveTextContent(
+      /Statistical hypothesis test results are currently unavailable/i
+    );
+  });
 });
