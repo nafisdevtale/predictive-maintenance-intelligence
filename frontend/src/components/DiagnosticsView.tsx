@@ -1210,16 +1210,29 @@ export function DiagnosticsView({
                 </div>
 
                 {cwruError && (
-                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-start gap-2">
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-start gap-2" role="alert">
                     <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                     <span>{cwruError}</span>
                   </div>
                 )}
 
+                {!canOperate && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5" data-testid="cwru-role-notice">
+                    Executing CWRU research inference requires OPERATOR role or higher.
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  disabled={cwruLoading}
-                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+                  disabled={cwruLoading || !canOperate || !cwruResearchEnabled}
+                  title={
+                    !canOperate
+                      ? "Requires OPERATOR role or higher"
+                      : !cwruResearchEnabled
+                      ? "Research inference is unavailable (ENABLE_CWRU_RESEARCH_INFERENCE=false)"
+                      : "Run CWRU bearing diagnosis"
+                  }
+                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {cwruLoading ? "Executing Research Inference..." : "Run CWRU Bearing Diagnosis"}
                 </button>
@@ -1327,6 +1340,52 @@ export function DiagnosticsView({
                       <li>Sensitivity drop on 0.014&quot; defect depths due to test rig amplitude attenuation.</li>
                       <li>Not certified as general-purpose diagnostic model for unseeded industrial bearings.</li>
                     </ul>
+                  </div>
+
+                  {/* CWRU Explainability Section */}
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleExplainCWRU()}
+                      disabled={cwruExplainLoading || !canOperate || !cwruResearchEnabled}
+                      title={
+                        !canOperate
+                          ? "Requires OPERATOR role or higher"
+                          : !cwruResearchEnabled
+                          ? "Research inference is unavailable (ENABLE_CWRU_RESEARCH_INFERENCE=false)"
+                          : "Explain CWRU diagnosis"
+                      }
+                      className="w-full py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 transition border border-amber-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Sliders className="w-3.5 h-3.5" />
+                      <span>{cwruExplainLoading ? "Computing CWRU Attributions..." : "Explain CWRU Diagnosis"}</span>
+                    </button>
+
+                    {cwruExplainError && (
+                      <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-start gap-2" role="alert">
+                        <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                        <span>{cwruExplainError}</span>
+                      </div>
+                    )}
+
+                    {cwruExplanation && (
+                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                        <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                          <span>Top Vibration Attributions:</span>
+                          <span className="font-mono text-[10px] text-slate-500">Base: {(cwruExplanation.base_value * 100).toFixed(1)}%</span>
+                        </div>
+                        <div className="space-y-1">
+                          {cwruExplanation.feature_attributions.slice(0, 6).map((attr) => (
+                            <div key={attr.feature_name} className="flex items-center justify-between text-xs font-mono">
+                              <span className="text-slate-600 truncate max-w-[180px]">{attr.feature_name}:</span>
+                              <span className={`font-semibold ${attr.attribution_value > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+                                {attr.attribution_value > 0 ? `+${(attr.attribution_value * 100).toFixed(2)}%` : `${(attr.attribution_value * 100).toFixed(2)}%`}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -1522,6 +1581,13 @@ export function DiagnosticsView({
               </span>
             </div>
 
+            {alertError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-center gap-2" role="alert">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{alertError}</span>
+              </div>
+            )}
+
             {diagSummary?.active_alerts && diagSummary.active_alerts.length > 0 ? (
               <div className="divide-y divide-slate-100">
                 {diagSummary.active_alerts.map((alert) => (
@@ -1556,23 +1622,23 @@ export function DiagnosticsView({
                       {alert.status === "CREATED" && (
                         <button
                           type="button"
-                          onClick={() => handleAcknowledgeAlert(alert.alert_id)}
-                          disabled={!canOperate}
+                          onClick={() => void handleAcknowledgeAlert(alert.alert_id)}
+                          disabled={!canOperate || alertActionLoadingId !== null}
                           title={!canOperate ? "Requires OPERATOR role or higher" : "Acknowledge alert"}
                           className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Acknowledge
+                          {alertActionLoadingId === alert.alert_id ? "Acknowledging..." : "Acknowledge"}
                         </button>
                       )}
                       {(alert.status === "ACKNOWLEDGED" || alert.status === "INVESTIGATING") && (
                         <button
                           type="button"
-                          onClick={() => handleResolveAlert(alert.alert_id)}
-                          disabled={!canMaintain}
+                          onClick={() => void handleResolveAlert(alert.alert_id)}
+                          disabled={!canMaintain || alertActionLoadingId !== null}
                           title={!canMaintain ? "Requires MAINTAINER role or higher" : "Mark alert resolved"}
                           className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Mark Resolved
+                          {alertActionLoadingId === alert.alert_id ? "Resolving..." : "Mark Resolved"}
                         </button>
                       )}
                       <span className="text-[10px] font-mono px-2 py-1 bg-slate-100 rounded text-slate-600 font-semibold">
