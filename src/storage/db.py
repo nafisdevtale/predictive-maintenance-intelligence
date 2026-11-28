@@ -1,38 +1,45 @@
 """
-Dual-Backend Production Database Storage Layer (Stage 4D / Stage 5B.3.6A).
-Supports:
-- SQLite (WAL mode) for local development and automated test isolation.
-- Neon PostgreSQL via Psycopg 3 (stateless per-unit-of-work connections, no cross-invocation
-  live connection caching, PgBouncer-safe prepared statement handling) for production on Vercel.
+Production Database Storage Layer (Stage 4D / Stage 5B.3.6A).
+Provides dual-backend relational persistence:
+- Local development and automated tests: SQLite (WAL mode)
+- Production (Vercel + Neon): PostgreSQL via Psycopg 3 (stateless per-operation connections)
+
+Preserves the repository pattern abstraction, transactions, and return contracts
+across both SQLite and PostgreSQL without global SQL string mutation.
 """
 
-from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import sqlite3
-from typing import Any, Dict, Iterator, List, Optional, Tuple
-from urllib.parse import parse_qs, urlparse
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import parse_qs, urlparse, urlunparse
 
 from src.storage.postgres_schema import (
-    REQUIRED_APPLICATION_TABLES as _REQUIRED_TABLES_LIST,
+    REQUIRED_APPLICATION_TABLES,
     SchemaIncompatibleError,
-    apply_postgres_migrations_on_connection,
+    _row_value,
     validate_postgres_schema,
 )
 
-DATABASE_FILE = Path(os.environ.get("DATABASE_PATH", "data/production_maintenance.db"))
+try:
+    import psycopg
+    from psycopg.rows import dict_row as _pg_dict_row
+except ImportError:  # pragma: no cover
+    psycopg = None  # type: ignore[assignment]
+    _pg_dict_row = None
 
-REQUIRED_APPLICATION_TABLES: List[str] = list(_REQUIRED_TABLES_LIST)
+
+DATABASE_FILE = Path(os.environ.get("DATABASE_PATH", "data/production_maintenance.db"))
 
 
 class DatabaseConfigurationError(RuntimeError):
-    """Raised when database configuration is missing, invalid, or violates production policy."""
+    """Raised when production database configuration is missing or invalid."""
 
 
 def is_production_environment() -> bool:
-    """Returns True when runtime environment explicitly selects production mode."""
+    """Returns True when ENVIRONMENT=production/prod or IS_PRODUCTION=true/1."""
     return (
         os.environ.get("ENVIRONMENT", "").strip().lower() in ("production", "prod")
         or os.environ.get("IS_PRODUCTION", "").strip().lower() in ("true", "1")
@@ -45,136 +52,66 @@ def get_database_path() -> Path:
 
 
 def get_database_url() -> Optional[str]:
-    """Resolves the configured PostgreSQL DATABASE_URL dynamically from environment."""
-    raw = os.environ.get("DATABASE_URL")
-    if raw is None:
-        return None
-    stripped = raw.strip()
-    return stripped or None
+    """Resolves the configured DATABASE_URL dynamically from environment, or None if unset/empty."""
+    raw = os.environ.get("DATABASE_URL", "").strip()
+    return raw if raw else None
 
 
 def redact_database_url(url: Optional[str]) -> str:
-    """Returns a credential-free host/database representation safe for logs and health diagnostics."""
+    """Returns a credential-safe database URI representation for logs and diagnostics."""
     if not url:
         return "<unset>"
     try:
         parsed = urlparse(url.strip())
-        scheme = parsed.scheme or "unknown"
-        host = parsed.hostname or "<unknown-host>"
-        port = f":{parsed.port}" if parsed.port else ""
-        db_name = parsed.path.lstrip("/") or "<unknown-db>"
-        return f"{scheme}://{host}{port}/{db_name}"
+        if not parsed.scheme or not parsed.hostname:
+            return "<redacted-database-url>"
+        port_part = f":{parsed.port}" if parsed.port else ""
+        return f"{parsed.scheme}://***@{parsed.hostname}{port_part}{parsed.path or ''}"
     except Exception:
-        return "<invalid-database-url>"
-
-
-sanitize_database_url = redact_database_url
+        return "<redacted-database-url>"
 
 
 def validate_postgres_url(url: Optional[str]) -> str:
     """
-    Validates that a connection URL is a well-formed PostgreSQL DSN suitable for Psycopg 3.
-    Never exposes credentials or passwords in raised exception messages.
+    Validates that `url` is a well-formed PostgreSQL connection URI without leaking credentials.
+    Normalizes `postgres://` to `postgresql://` for Psycopg 3 compatibility.
     """
-    if not url or not isinstance(url, str) or not url.strip():
+    if url is None or not str(url).strip():
         raise DatabaseConfigurationError(
-            "Invalid PostgreSQL configuration: DATABASE_URL is missing or empty."
+            "Production startup aborted: DATABASE_URL is missing. "
+            "A valid PostgreSQL connection URL is required when ENVIRONMENT=production."
         )
-    candidate = url.strip()
-    try:
-        parsed = urlparse(candidate)
-    except Exception as exc:
-        raise DatabaseConfigurationError(
-            "Invalid PostgreSQL configuration: DATABASE_URL could not be parsed."
-        ) from exc
 
+    raw = str(url).strip()
+    if any(ch.isspace() for ch in raw):
+        raise DatabaseConfigurationError(
+            "Invalid DATABASE_URL: PostgreSQL connection string must not contain whitespace."
+        )
+
+    parsed = urlparse(raw)
     scheme = (parsed.scheme or "").lower()
     if scheme not in ("postgresql", "postgres"):
         raise DatabaseConfigurationError(
-            f"Invalid PostgreSQL DATABASE_URL scheme '{scheme or '<empty>'}': "
-            "expected 'postgresql://' or 'postgres://'."
+            f"Invalid DATABASE_URL scheme '{scheme or 'none'}': expected 'postgresql://' or 'postgres://'."
         )
+
     if not parsed.hostname:
         raise DatabaseConfigurationError(
-            "Invalid PostgreSQL DATABASE_URL: missing database hostname."
+            "Invalid DATABASE_URL: missing PostgreSQL host."
         )
-    db_name = (parsed.path or "").lstrip("/")
-    if not db_name:
+    if not (parsed.path or "").lstrip("/"):
         raise DatabaseConfigurationError(
-            "Invalid PostgreSQL DATABASE_URL: missing database name in URL path."
+            "Invalid DATABASE_URL: missing PostgreSQL database name in path."
         )
-    return candidate
 
-
-def resolve_database_config(
-    db_path: Optional[Path] = None,
-    database_url: Optional[str] = None,
-    backend: Optional[str] = None,
-) -> Tuple[str, Optional[Path], Optional[str]]:
-    """
-    Deterministically resolves (backend, sqlite_path, postgres_url).
-
-    Policy:
-    - In production (ENVIRONMENT=production or IS_PRODUCTION=true), a valid PostgreSQL
-      DATABASE_URL is strictly required. SQLite fallback is prohibited and fails closed.
-    - In local development / test environments, PostgreSQL is used if DATABASE_URL (or
-      backend='postgresql'/'postgres') is configured; otherwise SQLite is retained.
-    """
-    is_prod = is_production_environment()
-    explicit_backend: Optional[str] = None
-    if isinstance(backend, str) and backend.strip():
-        norm = backend.strip().lower()
-        if norm in ("postgres", "postgresql"):
-            explicit_backend = "postgresql"
-        elif norm == "sqlite":
-            explicit_backend = "sqlite"
-        else:
-            raise DatabaseConfigurationError(
-                f"Unsupported database backend '{norm}': expected 'sqlite' or 'postgresql'."
-            )
-
-    effective_url = database_url.strip() if isinstance(database_url, str) and database_url.strip() else None
-    if effective_url is None and database_url is None:
-        effective_url = get_database_url()
-
-    if is_prod:
-        if explicit_backend == "sqlite":
-            raise DatabaseConfigurationError(
-                "Production startup aborted: SQLite backend is disabled when ENVIRONMENT=production. "
-                "A valid PostgreSQL DATABASE_URL is required."
-            )
-        if not effective_url:
-            raise DatabaseConfigurationError(
-                "Production startup aborted: DATABASE_URL is required when ENVIRONMENT=production. "
-                "No fallback to local SQLite or temporary storage is permitted."
-            )
-        validated_url = validate_postgres_url(effective_url)
-        return "postgresql", None, validated_url
-
-    if explicit_backend == "postgresql" or (explicit_backend is None and effective_url is not None):
-        if not effective_url:
-            raise DatabaseConfigurationError(
-                "PostgreSQL backend selected, but DATABASE_URL is missing or empty."
-            )
-        validated_url = validate_postgres_url(effective_url)
-        return "postgresql", None, validated_url
-
-    resolved_path = Path(db_path) if db_path else get_database_path()
-    return "sqlite", resolved_path, None
-
-
-def get_expected_database_identity() -> Tuple[str, Optional[str]]:
-    """Returns canonical (backend, target_key) for the active environment."""
-    backend, resolved_path, resolved_url = resolve_database_config()
-    if backend == "postgresql":
-        return ("postgresql", resolved_url)
-    assert resolved_path is not None
-    return ("sqlite", str(resolved_path.resolve(strict=False)))
+    if scheme == "postgres":
+        return urlunparse(("postgresql", parsed.netloc, parsed.path, parsed.params, parsed.query, parsed.fragment))
+    return raw
 
 
 def verify_volume_permissions(storage_dir: Path) -> None:
     """
-    Non-destructive storage permission probe for SQLite persistent volumes.
+    Non-destructive SQLite storage permission probe.
     Verifies that the target directory can be created (if missing) and written to
     by creating, writing, and deleting an actual temporary probe file.
     """
@@ -197,23 +134,83 @@ def verify_volume_permissions(storage_dir: Path) -> None:
         )
 
 
-def _import_psycopg():
-    try:
-        import psycopg
-        from psycopg.rows import dict_row
-    except ImportError as exc:
-        raise RuntimeError(
-            "Psycopg 3 ('psycopg[binary]') is required for PostgreSQL connections."
-        ) from exc
-    return psycopg, dict_row
+class _ManagedConnection:
+    """
+    Context-managed wrapper ensuring deterministic transaction commit/rollback
+    and connection closure on exit for both SQLite and Psycopg 3 connections.
+    """
+
+    def __init__(self, conn: Any, backend: str) -> None:
+        self._conn = conn
+        self.backend = backend
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._conn, name)
+
+    def __enter__(self) -> Any:
+        if hasattr(self._conn, "__enter__"):
+            return self._conn.__enter__()
+        return self._conn
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> Any:
+        try:
+            if hasattr(self._conn, "__exit__"):
+                return self._conn.__exit__(exc_type, exc_val, exc_tb)
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+            return False
+        finally:
+            try:
+                if not getattr(self._conn, "closed", False):
+                    self._conn.close()
+            except Exception:
+                pass
+
+
+def _resolve_backend_target(
+    db_path: Optional[Path] = None,
+    database_url: Optional[str] = None,
+) -> Tuple[str, Optional[Path], Optional[str]]:
+    """
+    Determines the active database backend ('postgresql' or 'sqlite') and its target.
+    Production strictly requires a valid PostgreSQL DATABASE_URL with no SQLite fallback.
+    """
+    is_prod = is_production_environment()
+    explicit_url = database_url.strip() if isinstance(database_url, str) and database_url.strip() else None
+    env_url = get_database_url()
+
+    if is_prod:
+        normalized_url = validate_postgres_url(explicit_url or env_url)
+        return "postgresql", None, normalized_url
+
+    if explicit_url is not None or (db_path is None and env_url is not None):
+        normalized_url = validate_postgres_url(explicit_url or env_url)
+        return "postgresql", None, normalized_url
+
+    resolved_path = Path(db_path) if db_path else get_database_path()
+    return "sqlite", resolved_path, None
+
+
+def get_expected_database_identity(
+    db_path: Optional[Path] = None,
+    database_url: Optional[str] = None,
+) -> Tuple[str, str]:
+    """Returns canonical (backend, target) identity for singleton alignment checks."""
+    backend, sqlite_path, pg_url = _resolve_backend_target(db_path=db_path, database_url=database_url)
+    if backend == "postgresql":
+        return ("postgresql", pg_url or "")
+    assert sqlite_path is not None
+    return ("sqlite", str(sqlite_path.resolve(strict=False)))
 
 
 class DatabaseEngine:
     """
-    Dialect-aware database engine supporting SQLite (local dev/tests) and
-    Neon PostgreSQL via Psycopg 3 (serverless production).
-
-    Does NOT cache live database connections across requests or serverless invocations.
+    Stateless dual-backend database engine configuration & connection factory.
+    - For SQLite (local dev/tests): opens WAL-mode connections with foreign keys enabled.
+    - For PostgreSQL (Neon/Vercel production): opens fresh short-lived Psycopg 3
+      connections per operation with no cached live connections across serverless invocations.
     """
 
     def __init__(
@@ -222,43 +219,42 @@ class DatabaseEngine:
         auto_init: Optional[bool] = None,
         require_existing: bool = False,
         database_url: Optional[str] = None,
-        backend: Optional[str] = None,
     ) -> None:
-        resolved_backend, resolved_path, resolved_url = resolve_database_config(
+        backend, resolved_path, resolved_url = _resolve_backend_target(
             db_path=db_path,
             database_url=database_url,
-            backend=backend,
         )
-        self.backend: str = resolved_backend
+        self.backend: str = backend
         self.db_path: Optional[Path] = resolved_path
         self.database_url: Optional[str] = resolved_url
 
+        if self.backend == "postgresql":
+            # PostgreSQL schema creation & user seeding are explicit CLI operations,
+            # never executed automatically on FastAPI cold starts.
+            self.auto_init = False
+            self.require_existing = True if is_production_environment() else require_existing
+            return
+
         is_prod = is_production_environment()
-        # Never auto-initialize schema in production or by default on PostgreSQL cold starts.
         if auto_init is None:
-            self.auto_init = False if (is_prod or self.backend == "postgresql") else True
+            self.auto_init = not is_prod
         else:
             self.auto_init = auto_init
 
         self.require_existing = require_existing or (is_prod and not self.auto_init)
 
-        if self.backend == "sqlite":
-            assert self.db_path is not None
-            if self.require_existing and not self.auto_init:
-                if not self.db_path.exists():
-                    raise FileNotFoundError(
-                        f"Database file not found at configured path: '{self.db_path}'. "
-                        "Production startup aborted: Missing persistent database. "
-                        "First-time database initialisation must be executed explicitly."
-                    )
+        assert self.db_path is not None
+        if self.require_existing and not self.auto_init:
+            if not self.db_path.exists():
+                raise FileNotFoundError(
+                    f"Database file not found at configured path: '{self.db_path}'. "
+                    "Production startup aborted: Missing persistent database. "
+                    "First-time database initialisation must be executed explicitly."
+                )
 
-            if self.auto_init:
-                verify_volume_permissions(self.db_path.parent)
-                self._init_db()
-        else:
-            # Serverless PostgreSQL: never probe/write local filesystem during startup.
-            if self.auto_init:
-                self._init_postgres_db()
+        if self.auto_init:
+            verify_volume_permissions(self.db_path.parent)
+            self._init_db()
 
     @property
     def is_postgres(self) -> bool:
@@ -268,29 +264,32 @@ class DatabaseEngine:
     def is_sqlite(self) -> bool:
         return self.backend == "sqlite"
 
-    def target_identity(self) -> Tuple[str, Optional[str]]:
-        if self.is_postgres:
-            return ("postgresql", self.database_url)
+    def target_identity(self) -> Tuple[str, str]:
+        if self.backend == "postgresql":
+            return ("postgresql", self.database_url or "")
         assert self.db_path is not None
         return ("sqlite", str(self.db_path.resolve(strict=False)))
 
     def _connect_postgres(self, read_only: bool = False) -> Any:
-        assert self.database_url is not None
-        psycopg, dict_row = _import_psycopg()
-        parsed = urlparse(self.database_url)
-        query_params = parse_qs(parsed.query)
+        if psycopg is None or _pg_dict_row is None:
+            raise DatabaseConfigurationError(
+                "PostgreSQL driver unavailable: install 'psycopg[binary]>=3.2.0'."
+            )
+        if not self.database_url:
+            raise DatabaseConfigurationError("PostgreSQL DATABASE_URL is not configured.")
 
         connect_kwargs: Dict[str, Any] = {
-            "row_factory": dict_row,
-            # Disable server-side prepared statements for PgBouncer / Neon transaction pooler compatibility
-            "prepare_threshold": None,
-            "connect_timeout": 10,
             "autocommit": False,
+            "connect_timeout": 10,
+            "prepare_threshold": None,  # Required for Neon PgBouncer transaction pooler compatibility
+            "row_factory": _pg_dict_row,
         }
-        if (
-            is_production_environment()
-            and "sslmode" not in query_params
-            and parsed.hostname not in ("localhost", "127.0.0.1", "::1")
+        parsed = urlparse(self.database_url)
+        query_params = {k.lower(): v for k, v in parse_qs(parsed.query).items()}
+        if "sslmode" not in query_params and (parsed.hostname or "").lower() not in (
+            "localhost",
+            "127.0.0.1",
+            "::1",
         ):
             connect_kwargs["sslmode"] = "require"
 
@@ -303,54 +302,36 @@ class DatabaseEngine:
                 raise
         return conn
 
-    def get_connection(self, read_only: bool = False) -> Any:
-        """
-        Opens and returns a fresh database connection (never cached across invocations).
-        Prefer `with engine.session() as conn:` for deterministic transaction and close semantics.
-        """
-        if self.is_postgres:
-            return self._connect_postgres(read_only=read_only)
+    def get_connection(self, read_only: bool = False) -> _ManagedConnection:
+        if self.backend == "postgresql":
+            conn = self._connect_postgres(read_only=read_only)
+            return _ManagedConnection(conn, backend="postgresql")
 
         assert self.db_path is not None
         conn = sqlite3.connect(
             str(self.db_path),
             timeout=30.0,
             check_same_thread=False,
-            isolation_level=None,  # Autocommit mode for SQLite WAL concurrency
+            isolation_level=None,
         )
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA synchronous = NORMAL;")
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.execute("PRAGMA busy_timeout = 10000;")
-        return conn
-
-    @contextmanager
-    def session(self, read_only: bool = False) -> Iterator[Any]:
-        """
-        Deterministic per-operation connection & transaction lifecycle context manager.
-        - PostgreSQL: uses psycopg connection context (commits on success, rolls back on error, closes connection).
-        - SQLite: yields connection and explicitly closes it in finally block.
-        """
-        if self.is_postgres:
-            with self.get_connection(read_only=read_only) as conn:
-                yield conn
-        else:
-            conn = self.get_connection()
-            try:
-                yield conn
-            finally:
-                conn.close()
-
-    def _init_postgres_db(self) -> Dict[str, Any]:
-        with self.session(read_only=False) as conn:
-            return apply_postgres_migrations_on_connection(conn)
+        if read_only:
+            conn.execute("PRAGMA query_only = ON;")
+        return _ManagedConnection(conn, backend="sqlite")
 
     def _init_db(self) -> None:
-        with self.session() as conn:
+        if self.backend != "sqlite":
+            raise RuntimeError(
+                "PostgreSQL schema must be initialized via the explicit migration CLI, not _init_db()."
+            )
+
+        with self.get_connection() as conn:
             cursor = conn.cursor()
 
-            # Migrations tracking table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS schema_migrations (
                     version INTEGER PRIMARY KEY,
@@ -359,7 +340,6 @@ class DatabaseEngine:
                 );
             """)
 
-            # 1. Assets Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS assets (
                     asset_id TEXT PRIMARY KEY,
@@ -374,7 +354,6 @@ class DatabaseEngine:
                 );
             """)
 
-            # 2. Sensors Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS sensors (
                     sensor_id TEXT PRIMARY KEY,
@@ -388,7 +367,6 @@ class DatabaseEngine:
                 );
             """)
 
-            # 3. Telemetry Feature Records Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS telemetry_records (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -404,7 +382,6 @@ class DatabaseEngine:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_telemetry_sensor_ts ON telemetry_records (sensor_id, timestamp);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_telemetry_asset_ts ON telemetry_records (asset_id, timestamp);")
 
-            # 4. Alert Records Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS alert_records (
                     alert_id TEXT PRIMARY KEY,
@@ -424,7 +401,6 @@ class DatabaseEngine:
             """)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_alerts_asset ON alert_records (asset_id, status);")
 
-            # 5. Audit Log Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS audit_logs (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -441,7 +417,6 @@ class DatabaseEngine:
             """)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_logs (timestamp);")
 
-            # 6. Users Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS users (
                     user_id TEXT PRIMARY KEY,
@@ -456,7 +431,6 @@ class DatabaseEngine:
                 );
             """)
 
-            # 7. Revoked Tokens Table (Durable multi-process token revocation)
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS revoked_tokens (
                     jti TEXT PRIMARY KEY,
@@ -467,7 +441,6 @@ class DatabaseEngine:
             """)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_revoked_tokens_exp ON revoked_tokens (expires_at);")
 
-            # 8. RUL Predictions Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS rul_predictions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -486,7 +459,6 @@ class DatabaseEngine:
             """)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_rul_asset ON rul_predictions (asset_id, prediction_timestamp);")
 
-            # 9. Anomaly Records Table
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS anomaly_records (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -504,7 +476,6 @@ class DatabaseEngine:
             """)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_anomalies_asset ON anomaly_records (asset_id, timestamp);")
 
-            # Record baseline migration
             cursor.execute("""
                 INSERT OR IGNORE INTO schema_migrations (version, name, applied_at)
                 VALUES (1, '001_initial_production_schema', ?);
@@ -512,27 +483,29 @@ class DatabaseEngine:
 
     def check_database_health(self, deep_check: bool = False) -> Dict[str, Any]:
         """
-        Verifies database connectivity, required tables, and read operations without
-        writing to disk or running DDL.
+        Verifies database connectivity, required tables, schema version, and read operations.
+        Never exposes credentials or writes to local disk.
         """
-        if self.is_postgres:
-            with self.session(read_only=True) as conn:
-                info = validate_postgres_schema(conn, strict_version=True)
-                return {
-                    "status": "HEALTHY",
-                    "backend": "postgresql",
-                    "db_target": redact_database_url(self.database_url),
-                    "tables_found": info["tables_found"],
-                    "schema_version": info["latest_version"],
-                    "user_count": info["user_count"],
-                    "deep_check": deep_check,
-                }
+        if self.backend == "postgresql":
+            with self.get_connection(read_only=True) as conn:
+                summary = validate_postgres_schema(conn, strict_version=True)
+                if deep_check:
+                    conn.execute("SELECT 1 AS ok;").fetchone()
+            return {
+                "status": "HEALTHY",
+                "backend": "postgresql",
+                "db_path": None,
+                "tables_found": summary["tables_found"],
+                "schema_version": summary["latest_version"],
+                "user_count": summary["user_count"],
+                "deep_check": deep_check,
+            }
 
         assert self.db_path is not None
         if not self.db_path.exists():
             raise FileNotFoundError(f"Database file does not exist at '{self.db_path}'")
 
-        with self.session() as conn:
+        with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
             existing_tables = {row[0] for row in cursor.fetchall()}
@@ -540,8 +513,9 @@ class DatabaseEngine:
             if missing_tables:
                 raise RuntimeError(f"Database schema incomplete. Missing tables: {missing_tables}")
 
-            cursor.execute("SELECT count(*) FROM users;")
-            user_count = cursor.fetchone()[0]
+            cursor.execute("SELECT count(*) AS user_count FROM users;")
+            row = cursor.fetchone()
+            user_count = int(_row_value(row, "user_count", 0))
 
             if deep_check:
                 cursor.execute("PRAGMA quick_check;")
@@ -568,31 +542,22 @@ def get_db_engine(
     auto_init: Optional[bool] = None,
     require_existing: bool = False,
     database_url: Optional[str] = None,
-    backend: Optional[str] = None,
 ) -> DatabaseEngine:
     """
-    Returns the active DatabaseEngine configuration wrapper singleton.
-    Note: DatabaseEngine never caches live database connections; each operation opens
-    and deterministically closes its own connection.
+    Returns the active DatabaseEngine configuration singleton.
+    No live database connections are cached inside DatabaseEngine across requests.
     """
     global _ENGINE
-    resolved_backend, resolved_path, resolved_url = resolve_database_config(
+    expected_identity = get_expected_database_identity(
         db_path=db_path,
         database_url=database_url,
-        backend=backend,
     )
-    if (
-        _ENGINE is None
-        or _ENGINE.backend != resolved_backend
-        or _ENGINE.db_path != resolved_path
-        or _ENGINE.database_url != resolved_url
-    ):
+    if _ENGINE is None or _ENGINE.target_identity() != expected_identity:
         _ENGINE = DatabaseEngine(
-            db_path=resolved_path,
+            db_path=db_path,
             auto_init=auto_init,
             require_existing=require_existing,
-            database_url=resolved_url,
-            backend=resolved_backend,
+            database_url=database_url,
         )
     return _ENGINE
 
@@ -605,9 +570,14 @@ def reset_db_engine() -> None:
 
 def init_production_database(db_path: Optional[Path] = None) -> DatabaseEngine:
     """
-    Explicit first-time SQLite database provisioning procedure (local dev / Render disk).
-    Verifies volume write permissions, creates the database file, and applies the initial schema.
+    Explicit first-time SQLite database provisioning procedure for local/container SQLite setups.
+    Not applicable when running in production PostgreSQL mode.
     """
+    if is_production_environment():
+        raise DatabaseConfigurationError(
+            "SQLite init_production_database() cannot run in ENVIRONMENT=production; "
+            "use the PostgreSQL migration CLI (python -m src.storage.postgres_bootstrap) instead."
+        )
     target_path = Path(db_path) if db_path else get_database_path()
     verify_volume_permissions(target_path.parent)
     engine = DatabaseEngine(db_path=target_path, auto_init=True)
@@ -621,16 +591,15 @@ def backup_database(
 ) -> Path:
     """
     Safe SQLite online backup procedure using sqlite3.Connection.backup().
-    Only applicable to SQLite engines; PostgreSQL relies on pg_dump or Neon PITR snapshots.
+    SQLite-only operation; raises clearly if invoked against PostgreSQL.
     """
     engine = source_engine or get_db_engine()
-    if engine.is_postgres:
+    if engine.backend != "sqlite" or engine.db_path is None:
         raise RuntimeError(
-            "SQLite online backup is not supported for PostgreSQL backends; "
-            "use pg_dump or Neon database branching/PITR backups instead."
+            "SQLite online backup_database() is only supported for SQLite backends; "
+            "use Neon snapshots or pg_dump for PostgreSQL."
         )
 
-    assert engine.db_path is not None
     if not engine.db_path.exists():
         raise FileNotFoundError(f"Cannot backup non-existent database: '{engine.db_path}'")
 
@@ -652,7 +621,7 @@ def backup_database(
 
     dest_path.parent.mkdir(parents=True, exist_ok=True)
 
-    with engine.session() as src_conn:
+    with engine.get_connection() as src_conn:
         dest_conn = sqlite3.connect(str(dest_path))
         try:
             src_conn.backup(dest_conn, pages=100, sleep=0.01)
@@ -662,60 +631,60 @@ def backup_database(
     return dest_path
 
 
-def _extract_id_from_row(row: Any) -> int:
-    if row is None:
-        return 0
-    if isinstance(row, dict):
-        return int(row["id"])
-    return int(row[0])
-
-
 # -------------------------------------------------------------
-# Repositories
+# Dialect-Aware Repositories
 # -------------------------------------------------------------
 
-class AssetRepository:
+class _BaseRepository:
+    """Shared dialect-aware repository helper."""
+
     def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
         self.engine = engine or get_db_engine()
 
-    def upsert(self, asset_id: str, name: str, asset_type: str, criticality: str, location: str, status: str, metadata: Dict[str, Any]) -> None:
+    @property
+    def _is_pg(self) -> bool:
+        return self.engine.backend == "postgresql"
+
+    @property
+    def _ph(self) -> str:
+        return "%s" if self._is_pg else "?"
+
+
+class AssetRepository(_BaseRepository):
+    def upsert(
+        self,
+        asset_id: str,
+        name: str,
+        asset_type: str,
+        criticality: str,
+        location: str,
+        status: str,
+        metadata: Dict[str, Any],
+    ) -> None:
         now = datetime.now(timezone.utc).isoformat()
+        ph = self._ph
+        sql = f"""
+            INSERT INTO assets (asset_id, name, asset_type, criticality, location, status, metadata_json, created_at, updated_at)
+            VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
+            ON CONFLICT (asset_id) DO UPDATE SET
+                name = EXCLUDED.name,
+                asset_type = EXCLUDED.asset_type,
+                criticality = EXCLUDED.criticality,
+                location = EXCLUDED.location,
+                status = EXCLUDED.status,
+                metadata_json = EXCLUDED.metadata_json,
+                updated_at = EXCLUDED.updated_at;
+        """
         params = (asset_id, name, asset_type, criticality, location, status, json.dumps(metadata), now, now)
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute("""
-                    INSERT INTO assets (asset_id, name, asset_type, criticality, location, status, metadata_json, created_at, updated_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (asset_id) DO UPDATE SET
-                        name = EXCLUDED.name,
-                        asset_type = EXCLUDED.asset_type,
-                        criticality = EXCLUDED.criticality,
-                        location = EXCLUDED.location,
-                        status = EXCLUDED.status,
-                        metadata_json = EXCLUDED.metadata_json,
-                        updated_at = EXCLUDED.updated_at;
-                """, params)
-            else:
-                conn.execute("""
-                    INSERT INTO assets (asset_id, name, asset_type, criticality, location, status, metadata_json, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(asset_id) DO UPDATE SET
-                        name=excluded.name,
-                        asset_type=excluded.asset_type,
-                        criticality=excluded.criticality,
-                        location=excluded.location,
-                        status=excluded.status,
-                        metadata_json=excluded.metadata_json,
-                        updated_at=excluded.updated_at;
-                """, params)
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(sql, params)
 
     def get(self, asset_id: str) -> Optional[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("SELECT * FROM assets WHERE asset_id = %s;", (asset_id,))
-            else:
-                cursor.execute("SELECT * FROM assets WHERE asset_id = ?;", (asset_id,))
+            cursor.execute(f"SELECT * FROM assets WHERE asset_id = {ph};", (asset_id,))
             row = cursor.fetchone()
             if not row:
                 return None
@@ -724,7 +693,7 @@ class AssetRepository:
             return res
 
     def list_all(self) -> List[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT * FROM assets ORDER BY asset_id ASC;")
             rows = cursor.fetchall()
@@ -736,92 +705,95 @@ class AssetRepository:
             return results
 
 
-class SensorRepository:
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
-
-    def upsert(self, sensor_id: str, asset_id: str, sensor_type: str, sampling_rate_hz: float, engineering_unit: str, status: str) -> None:
+class SensorRepository(_BaseRepository):
+    def upsert(
+        self,
+        sensor_id: str,
+        asset_id: str,
+        sensor_type: str,
+        sampling_rate_hz: float,
+        engineering_unit: str,
+        status: str,
+    ) -> None:
         now = datetime.now(timezone.utc).isoformat()
+        ph = self._ph
+        sql = f"""
+            INSERT INTO sensors (sensor_id, asset_id, sensor_type, sampling_rate_hz, engineering_unit, status, created_at)
+            VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
+            ON CONFLICT (sensor_id) DO UPDATE SET
+                asset_id = EXCLUDED.asset_id,
+                sensor_type = EXCLUDED.sensor_type,
+                sampling_rate_hz = EXCLUDED.sampling_rate_hz,
+                engineering_unit = EXCLUDED.engineering_unit,
+                status = EXCLUDED.status;
+        """
         params = (sensor_id, asset_id, sensor_type, sampling_rate_hz, engineering_unit, status, now)
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute("""
-                    INSERT INTO sensors (sensor_id, asset_id, sensor_type, sampling_rate_hz, engineering_unit, status, created_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (sensor_id) DO UPDATE SET
-                        asset_id = EXCLUDED.asset_id,
-                        sensor_type = EXCLUDED.sensor_type,
-                        sampling_rate_hz = EXCLUDED.sampling_rate_hz,
-                        engineering_unit = EXCLUDED.engineering_unit,
-                        status = EXCLUDED.status;
-                """, params)
-            else:
-                conn.execute("""
-                    INSERT INTO sensors (sensor_id, asset_id, sensor_type, sampling_rate_hz, engineering_unit, status, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(sensor_id) DO UPDATE SET
-                        asset_id=excluded.asset_id,
-                        sensor_type=excluded.sensor_type,
-                        sampling_rate_hz=excluded.sampling_rate_hz,
-                        engineering_unit=excluded.engineering_unit,
-                        status=excluded.status;
-                """, params)
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(sql, params)
 
     def get(self, sensor_id: str) -> Optional[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("SELECT * FROM sensors WHERE sensor_id = %s;", (sensor_id,))
-            else:
-                cursor.execute("SELECT * FROM sensors WHERE sensor_id = ?;", (sensor_id,))
+            cursor.execute(f"SELECT * FROM sensors WHERE sensor_id = {ph};", (sensor_id,))
             row = cursor.fetchone()
             return dict(row) if row else None
 
     def list_by_asset(self, asset_id: str) -> List[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("SELECT * FROM sensors WHERE asset_id = %s ORDER BY sensor_id ASC;", (asset_id,))
-            else:
-                cursor.execute("SELECT * FROM sensors WHERE asset_id = ? ORDER BY sensor_id ASC;", (asset_id,))
+            cursor.execute(f"SELECT * FROM sensors WHERE asset_id = {ph} ORDER BY sensor_id ASC;", (asset_id,))
             return [dict(r) for r in cursor.fetchall()]
 
 
-class TelemetryRepository:
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
-
-    def record_feature(self, sensor_id: str, asset_id: str, timestamp: str, features: Dict[str, Any], data_quality_flag: str = "GOOD") -> int:
+class TelemetryRepository(_BaseRepository):
+    def record_feature(
+        self,
+        sensor_id: str,
+        asset_id: str,
+        timestamp: str,
+        features: Dict[str, Any],
+        data_quality_flag: str = "GOOD",
+    ) -> int:
         now = datetime.now(timezone.utc).isoformat()
+        ph = self._ph
         params = (sensor_id, asset_id, timestamp, json.dumps(features), data_quality_flag, now)
-        with self.engine.session() as conn:
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("""
+            if self._is_pg:
+                cursor.execute(
+                    f"""
                     INSERT INTO telemetry_records (sensor_id, asset_id, timestamp, feature_json, data_quality_flag, created_at)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph})
                     RETURNING id;
-                """, params)
-                return _extract_id_from_row(cursor.fetchone())
-            cursor.execute("""
+                    """,
+                    params,
+                )
+                row = cursor.fetchone()
+                return int(_row_value(row, "id", 0)) if row is not None else 0
+
+            cursor.execute(
+                f"""
                 INSERT INTO telemetry_records (sensor_id, asset_id, timestamp, feature_json, data_quality_flag, created_at)
-                VALUES (?, ?, ?, ?, ?, ?);
-            """, params)
-            return cursor.lastrowid or 0
+                VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph});
+                """,
+                params,
+            )
+            return int(cursor.lastrowid or 0)
 
     def get_recent(self, asset_id: str, limit: int = 50) -> List[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("""
-                    SELECT * FROM telemetry_records WHERE asset_id = %s
-                    ORDER BY timestamp DESC LIMIT %s;
-                """, (asset_id, limit))
-            else:
-                cursor.execute("""
-                    SELECT * FROM telemetry_records WHERE asset_id = ?
-                    ORDER BY timestamp DESC LIMIT ?;
-                """, (asset_id, limit))
+            cursor.execute(
+                f"""
+                SELECT * FROM telemetry_records WHERE asset_id = {ph}
+                ORDER BY timestamp DESC LIMIT {ph};
+                """,
+                (asset_id, limit),
+            )
             rows = cursor.fetchall()
             results = []
             for row in rows:
@@ -831,92 +803,105 @@ class TelemetryRepository:
             return results
 
 
-class AlertRepository:
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
-
-    def insert(self, alert_id: str, asset_id: str, sensor_id: Optional[str], severity: str, status: str, triggered_value: float, threshold_value: float, message: str) -> None:
+class AlertRepository(_BaseRepository):
+    def insert(
+        self,
+        alert_id: str,
+        asset_id: str,
+        sensor_id: Optional[str],
+        severity: str,
+        status: str,
+        triggered_value: float,
+        threshold_value: float,
+        message: str,
+    ) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        params = (alert_id, asset_id, sensor_id, severity, status, triggered_value, threshold_value, message, now)
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute("""
-                    INSERT INTO alert_records (alert_id, asset_id, sensor_id, severity, status, triggered_value, threshold_value, message, created_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);
-                """, params)
-            else:
-                conn.execute("""
-                    INSERT INTO alert_records (alert_id, asset_id, sensor_id, severity, status, triggered_value, threshold_value, message, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-                """, params)
-
-    def update_status(self, alert_id: str, new_status: str, acknowledged_by: Optional[str] = None, notes: Optional[str] = None) -> bool:
-        resolved_at = datetime.now(timezone.utc).isoformat() if new_status in ("RESOLVED", "CLOSED") else None
-        params = (new_status, acknowledged_by, notes, resolved_at, alert_id)
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("""
-                    UPDATE alert_records
-                    SET status = %s, acknowledged_by = COALESCE(%s, acknowledged_by),
-                        resolution_notes = COALESCE(%s, resolution_notes),
-                        resolved_at = COALESCE(%s, resolved_at)
-                    WHERE alert_id = %s;
-                """, params)
-            else:
-                cursor.execute("""
-                    UPDATE alert_records
-                    SET status = ?, acknowledged_by = COALESCE(?, acknowledged_by),
-                        resolution_notes = COALESCE(?, resolution_notes),
-                        resolved_at = COALESCE(?, resolved_at)
-                    WHERE alert_id = ?;
-                """, params)
+            cursor.execute(
+                f"""
+                INSERT INTO alert_records (alert_id, asset_id, sensor_id, severity, status, triggered_value, threshold_value, message, created_at)
+                VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph});
+                """,
+                (alert_id, asset_id, sensor_id, severity, status, triggered_value, threshold_value, message, now),
+            )
+
+    def update_status(
+        self,
+        alert_id: str,
+        new_status: str,
+        acknowledged_by: Optional[str] = None,
+        notes: Optional[str] = None,
+    ) -> bool:
+        resolved_at = datetime.now(timezone.utc).isoformat() if new_status in ("RESOLVED", "CLOSED") else None
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                f"""
+                UPDATE alert_records
+                SET status = {ph}, acknowledged_by = COALESCE({ph}, acknowledged_by),
+                    resolution_notes = COALESCE({ph}, resolution_notes),
+                    resolved_at = COALESCE({ph}, resolved_at)
+                WHERE alert_id = {ph};
+                """,
+                (new_status, acknowledged_by, notes, resolved_at, alert_id),
+            )
             return max(int(cursor.rowcount or 0), 0) > 0
 
-    def list_alerts(self, asset_id: Optional[str] = None, active_only: bool = False, limit: int = 100) -> List[Dict[str, Any]]:
-        placeholder = "%s" if self.engine.is_postgres else "?"
-        with self.engine.session() as conn:
+    def list_alerts(
+        self,
+        asset_id: Optional[str] = None,
+        active_only: bool = False,
+        limit: int = 100,
+    ) -> List[Dict[str, Any]]:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
             query = "SELECT * FROM alert_records WHERE 1=1"
             params: List[Any] = []
             if asset_id:
-                query += f" AND asset_id = {placeholder}"
+                query += f" AND asset_id = {ph}"
                 params.append(asset_id)
             if active_only:
                 query += " AND status IN ('CREATED', 'ACKNOWLEDGED', 'INVESTIGATING')"
-            query += f" ORDER BY created_at DESC LIMIT {placeholder}"
+            query += f" ORDER BY created_at DESC LIMIT {ph}"
             params.append(limit)
 
             cursor.execute(query, tuple(params))
             return [dict(r) for r in cursor.fetchall()]
 
 
-class AuditRepository:
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
-
-    def record(self, request_id: str, action: str, resource_type: str, client_ip: str, status_code: int, user_id: Optional[str] = None, resource_id: Optional[str] = None, details: Optional[Dict[str, Any]] = None) -> None:
+class AuditRepository(_BaseRepository):
+    def record(
+        self,
+        request_id: str,
+        action: str,
+        resource_type: str,
+        client_ip: str,
+        status_code: int,
+        user_id: Optional[str] = None,
+        resource_id: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        params = (request_id, now, user_id, action, resource_type, resource_id, client_ip, status_code, json.dumps(details or {}))
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute("""
-                    INSERT INTO audit_logs (request_id, timestamp, user_id, action, resource_type, resource_id, client_ip, status_code, details_json)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);
-                """, params)
-            else:
-                conn.execute("""
-                    INSERT INTO audit_logs (request_id, timestamp, user_id, action, resource_type, resource_id, client_ip, status_code, details_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-                """, params)
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                f"""
+                INSERT INTO audit_logs (request_id, timestamp, user_id, action, resource_type, resource_id, client_ip, status_code, details_json)
+                VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph});
+                """,
+                (request_id, now, user_id, action, resource_type, resource_id, client_ip, status_code, json.dumps(details or {})),
+            )
 
     def list_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT %s;", (limit,))
-            else:
-                cursor.execute("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT ?;", (limit,))
+            cursor.execute(f"SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT {ph};", (limit,))
             rows = cursor.fetchall()
             results = []
             for row in rows:
@@ -926,142 +911,124 @@ class AuditRepository:
             return results
 
 
-class UserRepository:
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
-
-    def create(self, user_id: str, username: str, email: str, password_hash: str, salt: str, role: str) -> None:
+class UserRepository(_BaseRepository):
+    def create(
+        self,
+        user_id: str,
+        username: str,
+        email: str,
+        password_hash: str,
+        salt: str,
+        role: str,
+    ) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        params = (user_id, username, email, password_hash, salt, role, now)
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute("""
-                    INSERT INTO users (user_id, username, email, password_hash, salt, role, is_active, created_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, 1, %s);
-                """, params)
-            else:
-                conn.execute("""
-                    INSERT INTO users (user_id, username, email, password_hash, salt, role, is_active, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, 1, ?);
-                """, params)
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                f"""
+                INSERT INTO users (user_id, username, email, password_hash, salt, role, is_active, created_at)
+                VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, 1, {ph});
+                """,
+                (user_id, username, email, password_hash, salt, role, now),
+            )
 
     def get_by_username(self, username: str) -> Optional[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("SELECT * FROM users WHERE username = %s;", (username,))
-            else:
-                cursor.execute("SELECT * FROM users WHERE username = ?;", (username,))
+            cursor.execute(f"SELECT * FROM users WHERE username = {ph};", (username,))
             row = cursor.fetchone()
             return dict(row) if row else None
 
     def get_by_id(self, user_id: str) -> Optional[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("SELECT * FROM users WHERE user_id = %s;", (user_id,))
-            else:
-                cursor.execute("SELECT * FROM users WHERE user_id = ?;", (user_id,))
+            cursor.execute(f"SELECT * FROM users WHERE user_id = {ph};", (user_id,))
             row = cursor.fetchone()
             return dict(row) if row else None
 
     def update_last_login(self, user_id: str) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute("UPDATE users SET last_login_at = %s WHERE user_id = %s;", (now, user_id))
-            else:
-                conn.execute("UPDATE users SET last_login_at = ? WHERE user_id = ?;", (now, user_id))
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(f"UPDATE users SET last_login_at = {ph} WHERE user_id = {ph};", (now, user_id))
 
     def update_password(self, user_id: str, password_hash: str, salt: str) -> None:
         """Updates user password hash and salt (e.g. during work-factor migration or password change)."""
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute(
-                    "UPDATE users SET password_hash = %s, salt = %s WHERE user_id = %s;",
-                    (password_hash, salt, user_id),
-                )
-            else:
-                conn.execute(
-                    "UPDATE users SET password_hash = ?, salt = ? WHERE user_id = ?;",
-                    (password_hash, salt, user_id),
-                )
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                f"UPDATE users SET password_hash = {ph}, salt = {ph} WHERE user_id = {ph};",
+                (password_hash, salt, user_id),
+            )
 
     def list_all(self) -> List[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT user_id, username, email, role, is_active, created_at, last_login_at FROM users ORDER BY created_at ASC;")
             return [dict(r) for r in cursor.fetchall()]
 
 
-class TokenRevocationRepository:
+class TokenRevocationRepository(_BaseRepository):
     """Durable token revocation persistence across process restarts and serverless invocations."""
-
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
 
     def revoke(self, jti: str, token_hash: str, expires_at: float) -> None:
         now = datetime.now(timezone.utc).isoformat()
-        params = (jti, token_hash, now, expires_at)
-        with self.engine.session() as conn:
-            if self.engine.is_postgres:
-                conn.execute("""
+        ph = self._ph
+        with self.engine.get_connection() as conn:
+            cursor = conn.cursor()
+            if self._is_pg:
+                cursor.execute(
+                    f"""
                     INSERT INTO revoked_tokens (jti, token_hash, revoked_at, expires_at)
-                    VALUES (%s, %s, %s, %s)
+                    VALUES ({ph}, {ph}, {ph}, {ph})
                     ON CONFLICT (jti) DO UPDATE SET
                         token_hash = EXCLUDED.token_hash,
                         revoked_at = EXCLUDED.revoked_at,
                         expires_at = EXCLUDED.expires_at;
-                """, params)
+                    """,
+                    (jti, token_hash, now, expires_at),
+                )
             else:
-                conn.execute("""
+                cursor.execute(
+                    f"""
                     INSERT OR REPLACE INTO revoked_tokens (jti, token_hash, revoked_at, expires_at)
-                    VALUES (?, ?, ?, ?);
-                """, params)
+                    VALUES ({ph}, {ph}, {ph}, {ph});
+                    """,
+                    (jti, token_hash, now, expires_at),
+                )
 
     def is_revoked(self, jti: str, token_hash: Optional[str] = None) -> bool:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                if token_hash:
-                    cursor.execute(
-                        "SELECT 1 FROM revoked_tokens WHERE jti = %s OR token_hash = %s LIMIT 1;",
-                        (jti, token_hash),
-                    )
-                else:
-                    cursor.execute(
-                        "SELECT 1 FROM revoked_tokens WHERE jti = %s LIMIT 1;",
-                        (jti,),
-                    )
+            if token_hash:
+                cursor.execute(
+                    f"SELECT 1 AS revoked FROM revoked_tokens WHERE jti = {ph} OR token_hash = {ph} LIMIT 1;",
+                    (jti, token_hash),
+                )
             else:
-                if token_hash:
-                    cursor.execute(
-                        "SELECT 1 FROM revoked_tokens WHERE jti = ? OR token_hash = ? LIMIT 1;",
-                        (jti, token_hash),
-                    )
-                else:
-                    cursor.execute(
-                        "SELECT 1 FROM revoked_tokens WHERE jti = ? LIMIT 1;",
-                        (jti,),
-                    )
+                cursor.execute(
+                    f"SELECT 1 AS revoked FROM revoked_tokens WHERE jti = {ph} LIMIT 1;",
+                    (jti,),
+                )
             return cursor.fetchone() is not None
 
     def prune_expired(self) -> int:
         now_ts = datetime.now(timezone.utc).timestamp()
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("DELETE FROM revoked_tokens WHERE expires_at < %s;", (now_ts,))
-            else:
-                cursor.execute("DELETE FROM revoked_tokens WHERE expires_at < ?;", (now_ts,))
+            cursor.execute(f"DELETE FROM revoked_tokens WHERE expires_at < {ph};", (now_ts,))
             return max(int(cursor.rowcount or 0), 0)
 
 
-class RULPredictionRepository:
+class RULPredictionRepository(_BaseRepository):
     """Durable persistence for RUL prognostics predictions and health indices."""
-
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
 
     def record(
         self,
@@ -1077,49 +1044,61 @@ class RULPredictionRepository:
     ) -> int:
         now = datetime.now(timezone.utc).isoformat()
         ts = prediction_timestamp or now
+        ph = self._ph
         params = (
-            asset_id, ts, rul_hours, lower_bound, upper_bound,
-            health_index, degradation_stage, confidence_level,
-            json.dumps(provenance or {}), now,
+            asset_id,
+            ts,
+            rul_hours,
+            lower_bound,
+            upper_bound,
+            health_index,
+            degradation_stage,
+            confidence_level,
+            json.dumps(provenance or {}),
+            now,
         )
-        with self.engine.session() as conn:
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("""
+            if self._is_pg:
+                cursor.execute(
+                    f"""
                     INSERT INTO rul_predictions (
                         asset_id, prediction_timestamp, rul_hours, lower_bound_hours,
                         upper_bound_hours, health_index, degradation_stage, confidence_level,
                         provenance_json, created_at
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
                     RETURNING id;
-                """, params)
-                return _extract_id_from_row(cursor.fetchone())
-            cursor.execute("""
+                    """,
+                    params,
+                )
+                row = cursor.fetchone()
+                return int(_row_value(row, "id", 0)) if row is not None else 0
+
+            cursor.execute(
+                f"""
                 INSERT INTO rul_predictions (
                     asset_id, prediction_timestamp, rul_hours, lower_bound_hours,
                     upper_bound_hours, health_index, degradation_stage, confidence_level,
                     provenance_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """, params)
-            return cursor.lastrowid
+                ) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph});
+                """,
+                params,
+            )
+            return int(cursor.lastrowid or 0)
 
     def get_latest(self, asset_id: str) -> Optional[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("""
-                    SELECT * FROM rul_predictions
-                    WHERE asset_id = %s
-                    ORDER BY prediction_timestamp DESC
-                    LIMIT 1;
-                """, (asset_id,))
-            else:
-                cursor.execute("""
-                    SELECT * FROM rul_predictions
-                    WHERE asset_id = ?
-                    ORDER BY prediction_timestamp DESC
-                    LIMIT 1;
-                """, (asset_id,))
+            cursor.execute(
+                f"""
+                SELECT * FROM rul_predictions
+                WHERE asset_id = {ph}
+                ORDER BY prediction_timestamp DESC
+                LIMIT 1;
+                """,
+                (asset_id,),
+            )
             row = cursor.fetchone()
             if not row:
                 return None
@@ -1129,11 +1108,8 @@ class RULPredictionRepository:
             return res
 
 
-class AnomalyRepository:
+class AnomalyRepository(_BaseRepository):
     """Durable persistence for evaluated machinery anomalies and feature deviations."""
-
-    def __init__(self, engine: Optional[DatabaseEngine] = None) -> None:
-        self.engine = engine or get_db_engine()
 
     def record(
         self,
@@ -1147,18 +1123,27 @@ class AnomalyRepository:
         contributing_features: Optional[List[Dict[str, Any]]] = None,
     ) -> int:
         now = datetime.now(timezone.utc).isoformat()
+        ph = self._ph
         params = (
-            anomaly_id, asset_id, sensor_id, window_id, timestamp,
-            anomaly_score, anomaly_level, json.dumps(contributing_features or []), now,
+            anomaly_id,
+            asset_id,
+            sensor_id,
+            window_id,
+            timestamp,
+            anomaly_score,
+            anomaly_level,
+            json.dumps(contributing_features or []),
+            now,
         )
-        with self.engine.session() as conn:
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("""
+            if self._is_pg:
+                cursor.execute(
+                    f"""
                     INSERT INTO anomaly_records (
                         anomaly_id, asset_id, sensor_id, window_id, timestamp,
                         anomaly_score, anomaly_level, contributing_features_json, created_at
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph})
                     ON CONFLICT (anomaly_id) DO UPDATE SET
                         asset_id = EXCLUDED.asset_id,
                         sensor_id = EXCLUDED.sensor_id,
@@ -1169,33 +1154,36 @@ class AnomalyRepository:
                         contributing_features_json = EXCLUDED.contributing_features_json,
                         created_at = EXCLUDED.created_at
                     RETURNING id;
-                """, params)
-                return _extract_id_from_row(cursor.fetchone())
-            cursor.execute("""
+                    """,
+                    params,
+                )
+                row = cursor.fetchone()
+                return int(_row_value(row, "id", 0)) if row is not None else 0
+
+            cursor.execute(
+                f"""
                 INSERT OR REPLACE INTO anomaly_records (
                     anomaly_id, asset_id, sensor_id, window_id, timestamp,
                     anomaly_score, anomaly_level, contributing_features_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """, params)
-            return cursor.lastrowid
+                ) VALUES ({ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph}, {ph});
+                """,
+                params,
+            )
+            return int(cursor.lastrowid or 0)
 
     def list_by_asset(self, asset_id: str, limit: int = 50) -> List[Dict[str, Any]]:
-        with self.engine.session() as conn:
+        ph = self._ph
+        with self.engine.get_connection() as conn:
             cursor = conn.cursor()
-            if self.engine.is_postgres:
-                cursor.execute("""
-                    SELECT * FROM anomaly_records
-                    WHERE asset_id = %s
-                    ORDER BY timestamp DESC
-                    LIMIT %s;
-                """, (asset_id, limit))
-            else:
-                cursor.execute("""
-                    SELECT * FROM anomaly_records
-                    WHERE asset_id = ?
-                    ORDER BY timestamp DESC
-                    LIMIT ?;
-                """, (asset_id, limit))
+            cursor.execute(
+                f"""
+                SELECT * FROM anomaly_records
+                WHERE asset_id = {ph}
+                ORDER BY timestamp DESC
+                LIMIT {ph};
+                """,
+                (asset_id, limit),
+            )
             rows = cursor.fetchall()
             results = []
             for row in rows:
