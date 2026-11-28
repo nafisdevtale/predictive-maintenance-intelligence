@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from src.security.auth import (
+    AuthenticationStorageError,
     UserRole,
     create_access_token,
     get_auth_service,
@@ -52,20 +53,30 @@ def login(
     _rate_limit: None = Depends(enforce_auth_rate_limit),
 ) -> LoginResponse:
     """Authenticates credentials and issues a signed stateless session token."""
-    auth_service = get_auth_service()
-    user = auth_service.authenticate_user(req.username, req.password)
+    try:
+        auth_service = get_auth_service()
+        user = auth_service.authenticate_user(req.username, req.password)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service temporarily unavailable.",
+        )
+
     client_ip = request.client.host if request.client else "unknown"
     audit_repo = AuditRepository()
 
     if not user:
-        audit_repo.record(
-            request_id=f"auth_fail_{uuid.uuid4().hex[:8]}",
-            action="LOGIN_FAILURE",
-            resource_type="auth",
-            client_ip=client_ip,
-            status_code=401,
-            details={"attempted_username": req.username},
-        )
+        try:
+            audit_repo.record(
+                request_id=f"auth_fail_{uuid.uuid4().hex[:8]}",
+                action="LOGIN_FAILURE",
+                resource_type="auth",
+                client_ip=client_ip,
+                status_code=401,
+                details={"attempted_username": req.username},
+            )
+        except Exception:
+            pass
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password.",
@@ -74,15 +85,21 @@ def login(
 
     token = create_access_token(user["user_id"], user["username"], user["role"])
 
-    audit_repo.record(
-        request_id=f"auth_ok_{uuid.uuid4().hex[:8]}",
-        action="LOGIN_SUCCESS",
-        resource_type="auth",
-        user_id=user["user_id"],
-        client_ip=client_ip,
-        status_code=200,
-        details={"username": user["username"], "role": user["role"]},
-    )
+    try:
+        audit_repo.record(
+            request_id=f"auth_ok_{uuid.uuid4().hex[:8]}",
+            action="LOGIN_SUCCESS",
+            resource_type="auth",
+            user_id=user["user_id"],
+            client_ip=client_ip,
+            status_code=200,
+            details={"username": user["username"], "role": user["role"]},
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service temporarily unavailable.",
+        )
 
     return LoginResponse(
         access_token=token,
@@ -111,21 +128,30 @@ def logout(
     request: Request,
     current_user: Dict[str, Any] = Depends(get_current_user),
 ) -> Dict[str, str]:
-    """Revokes the active bearer token on the server-side blocklist."""
+    """Revokes the active bearer token on the durable server-side blocklist."""
     raw_token = current_user.get("raw_token")
     if raw_token:
-        revoke_token(raw_token)
+        try:
+            revoke_token(raw_token)
+        except AuthenticationStorageError:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Logout failed: durable token revocation storage unavailable.",
+            )
 
     client_ip = request.client.host if request.client else "unknown"
-    AuditRepository().record(
-        request_id=f"logout_{uuid.uuid4().hex[:8]}",
-        action="LOGOUT",
-        resource_type="auth",
-        user_id=current_user.get("sub"),
-        client_ip=client_ip,
-        status_code=200,
-        details={"username": current_user.get("username")},
-    )
+    try:
+        AuditRepository().record(
+            request_id=f"logout_{uuid.uuid4().hex[:8]}",
+            action="LOGOUT",
+            resource_type="auth",
+            user_id=current_user.get("sub"),
+            client_ip=client_ip,
+            status_code=200,
+            details={"username": current_user.get("username")},
+        )
+    except Exception:
+        pass
 
     return {"status": "success", "message": "Successfully logged out and revoked token."}
 
@@ -144,36 +170,44 @@ def create_user(
             detail=err_msg,
         )
 
-    user_repo = UserRepository()
-    existing = user_repo.get_by_username(req.username)
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Username '{req.username}' is already registered.",
+    try:
+        user_repo = UserRepository()
+        existing = user_repo.get_by_username(req.username)
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Username '{req.username}' is already registered.",
+            )
+
+        pwd_hash, salt = hash_password(req.password)
+        user_id = f"user_{uuid.uuid4().hex[:10]}"
+        user_repo.create(
+            user_id=user_id,
+            username=req.username,
+            email=req.email,
+            password_hash=pwd_hash,
+            salt=salt,
+            role=req.role.value,
         )
 
-    pwd_hash, salt = hash_password(req.password)
-    user_id = f"user_{uuid.uuid4().hex[:10]}"
-    user_repo.create(
-        user_id=user_id,
-        username=req.username,
-        email=req.email,
-        password_hash=pwd_hash,
-        salt=salt,
-        role=req.role.value,
-    )
-
-    client_ip = request.client.host if request.client else "unknown"
-    AuditRepository().record(
-        request_id=f"user_create_{uuid.uuid4().hex[:8]}",
-        action="USER_CREATED",
-        resource_type="user",
-        resource_id=user_id,
-        user_id=current_user.get("sub"),
-        client_ip=client_ip,
-        status_code=201,
-        details={"username": req.username, "email": req.email, "role": req.role.value},
-    )
+        client_ip = request.client.host if request.client else "unknown"
+        AuditRepository().record(
+            request_id=f"user_create_{uuid.uuid4().hex[:8]}",
+            action="USER_CREATED",
+            resource_type="user",
+            resource_id=user_id,
+            user_id=current_user.get("sub"),
+            client_ip=client_ip,
+            status_code=201,
+            details={"username": req.username, "email": req.email, "role": req.role.value},
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="User management storage temporarily unavailable.",
+        )
 
     return {
         "status": "created",
@@ -189,5 +223,11 @@ def list_users(
     current_user: Dict[str, Any] = Depends(require_role(UserRole.ADMIN)),
 ) -> Dict[str, Any]:
     """Lists registered system users. Requires ADMIN role."""
-    users = UserRepository().list_all()
+    try:
+        users = UserRepository().list_all()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="User management storage temporarily unavailable.",
+        )
     return {"status": "success", "count": len(users), "users": users}
