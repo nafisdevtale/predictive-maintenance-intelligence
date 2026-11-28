@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AUTH_STORAGE_KEY, AuthProvider, useAuth, type UserRole } from "@/context/AuthContext";
 import {
   setAuthToken,
+  type EvaluationThresholdMetrics,
   type MetricsResponse,
   type OverviewResponse,
   type StatisticsResponse,
@@ -55,13 +56,14 @@ const SAMPLE_OVERVIEW: OverviewResponse = {
   synthetic_benchmark_notice: "Synthetic benchmark notice",
 };
 
-const PERF_BUCKET = {
-  recall: 0.88,
-  precision: 0.72,
-  f1: 0.79,
-  f2: 0.84,
-  pr_auc: 0.81,
+const PERF_BUCKET: EvaluationThresholdMetrics = {
+  threshold: 0.31,
+  average_precision_pr_auc: 0.81,
   roc_auc: 0.96,
+  precision: 0.72,
+  recall: 0.88,
+  f1_score: 0.79,
+  f2_score: 0.84,
 };
 
 const SAMPLE_METRICS: MetricsResponse = {
@@ -84,11 +86,11 @@ const SAMPLE_METRICS: MetricsResponse = {
   out_of_fold_validation_results: {
     logistic_regression: {
       default_threshold_0_5: PERF_BUCKET,
-      f2_optimal_threshold: { optimal_threshold_metrics: PERF_BUCKET },
+      f2_optimal_threshold: { optimal_threshold: 0.31, optimal_threshold_metrics: PERF_BUCKET },
     },
     random_forest: {
       default_threshold_0_5: PERF_BUCKET,
-      f2_optimal_threshold: { optimal_threshold_metrics: PERF_BUCKET },
+      f2_optimal_threshold: { optimal_threshold: 0.31, optimal_threshold_metrics: PERF_BUCKET },
     },
   },
   held_out_test_results: {
