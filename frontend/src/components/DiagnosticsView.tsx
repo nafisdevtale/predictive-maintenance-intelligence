@@ -78,6 +78,7 @@ export function DiagnosticsView({
   // Operational Anomaly & Alert Management State (Stage 4B)
   const [diagSummary, setDiagSummary] = useState<DiagnosticSummary | null>(null);
   const [diagLoading, setDiagLoading] = useState<boolean>(false);
+  const [diagError, setDiagError] = useState<string | null>(null);
   const [cwruExplanation, setCwruExplanation] = useState<ModelExplanation | null>(null);
 
   // -------------------------------------------------------------
@@ -363,10 +364,11 @@ export function DiagnosticsView({
   const loadDiagSummary = async () => {
     try {
       setDiagLoading(true);
+      setDiagError(null);
       const data = await fetchAssetDiagnosticSummary("PUMP-01");
       setDiagSummary(data);
-    } catch {
-      // Keep previous
+    } catch (err: any) {
+      setDiagError(err?.message || "Unable to load operational diagnostic summary.");
     } finally {
       setDiagLoading(false);
     }
@@ -1240,8 +1242,38 @@ export function DiagnosticsView({
       {/* =====================================================================
           STAGE 4B: OPERATIONAL ANOMALY & ALERT MANAGEMENT SECTION
       ===================================================================== */}
-      {activeTrack === "operational" && (
+      {activeTrack === "operational" && (() => {
+        const rawScore = diagSummary?.current_anomaly_score;
+        const hasValidScore = typeof rawScore === "number" && Number.isFinite(rawScore);
+        const clampedScore = hasValidScore ? Math.min(1, Math.max(0, rawScore)) : null;
+        const scorePctText = clampedScore !== null ? `${(clampedScore * 100).toFixed(1)}%` : "--%";
+        const scoreIntText = clampedScore !== null ? `${Math.round(clampedScore * 100)}` : "--";
+        const anomalyLevel = diagSummary?.current_anomaly_level || "UNKNOWN";
+        const deviations = Array.isArray(diagSummary?.feature_deviations)
+          ? diagSummary.feature_deviations
+          : [];
+        const elevatedDeviations = deviations.filter(
+          (d) => typeof d.z_score === "number" && Number.isFinite(d.z_score) && d.z_score > 2.0
+        );
+
+        let conditionNarrative = "Diagnostic summary unavailable. Refresh to retrieve live operational telemetry status.";
+        if (diagSummary) {
+          const topDev = elevatedDeviations[0];
+          const baseNarrative = `Anomaly level: ${anomalyLevel} · Asset status: ${diagSummary.operating_status} · Data quality: ${diagSummary.data_quality_status} · ${diagSummary.active_alerts_count} unresolved alert(s).`;
+          conditionNarrative = topDev
+            ? `${baseNarrative} Highest robust deviation: ${topDev.feature_name} (${topDev.z_score.toFixed(1)}σ ${topDev.direction}).`
+            : `${baseNarrative} No features exceed the 2.0σ robust z-score tolerance threshold.`;
+        }
+
+        return (
         <div className="space-y-6">
+          {diagError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-center gap-2" role="alert">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{diagError}</span>
+            </div>
+          )}
+
           {/* Asset Summary & Anomaly Score Card */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Anomaly Gauge & Status (4 cols) */}
@@ -1255,47 +1287,53 @@ export function DiagnosticsView({
               <div className="p-4 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between">
                 <div>
                   <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">Anomaly Index</span>
-                  <div className="text-2xl font-mono font-bold text-slate-900 mt-0.5">
-                    {diagSummary ? `${(diagSummary.latest_anomaly_score * 100).toFixed(1)}%` : "--%"}
+                  <div className="text-2xl font-mono font-bold text-slate-900 mt-0.5" data-testid="operational-anomaly-score">
+                    {scorePctText}
                   </div>
                   <p className="text-[10px] text-slate-400 mt-0.5 italic">Configured development heuristics; not ISO 10816 certified boundaries.</p>
                   <span
+                    data-testid="operational-anomaly-level"
                     className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                      diagSummary?.current_anomaly_level === "CRITICAL"
+                      anomalyLevel === "CRITICAL"
                         ? "bg-rose-100 text-rose-800"
-                        : diagSummary?.current_anomaly_level === "HIGH"
+                        : anomalyLevel === "HIGH"
                         ? "bg-rose-50 text-rose-700"
-                        : diagSummary?.current_anomaly_level === "MODERATE"
+                        : anomalyLevel === "MODERATE"
                         ? "bg-amber-100 text-amber-800"
-                        : "bg-emerald-100 text-emerald-800"
+                        : anomalyLevel === "LOW"
+                        ? "bg-blue-100 text-blue-800"
+                        : anomalyLevel === "NORMAL"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-slate-200 text-slate-700"
                     }`}
                   >
-                    {diagSummary?.current_anomaly_level || "HEALTHY"}
+                    {anomalyLevel}
                   </span>
                 </div>
 
                 <div className="w-16 h-16 rounded-full border-4 border-slate-200 flex items-center justify-center font-bold text-xs text-slate-600">
-                  {diagSummary ? `${Math.round(diagSummary.latest_anomaly_score * 100)}` : "0"}
+                  {scoreIntText}
                 </div>
               </div>
 
-              {/* Operating Condition Narrative */}
+              {/* Derived Telemetry Condition Assessment */}
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900 space-y-1">
                 <div className="flex items-center gap-1 font-semibold text-blue-950">
                   <Info className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Condition Assessment:</span>
+                  <span>Telemetry Status Summary (Derived):</span>
                 </div>
-                <p className="text-[11px] leading-relaxed">
-                  {diagSummary?.operating_condition_summary || "Telemetry signals match healthy empirical baselines. No significant vibrational anomalies detected."}
+                <p className="text-[11px] leading-relaxed" data-testid="operational-condition-narrative">
+                  {conditionNarrative}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={loadDiagSummary}
-                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 transition"
+                disabled={diagLoading}
+                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className={`w-3.5 h-3.5 ${diagLoading ? "animate-spin" : ""}`} />
                 <span>Refresh Diagnostics</span>
               </button>
             </div>
@@ -1322,32 +1360,37 @@ export function DiagnosticsView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {diagSummary?.top_anomaly_features && diagSummary.top_anomaly_features.length > 0 ? (
-                      diagSummary.top_anomaly_features.map((feat) => (
-                        <tr key={feat.feature_name} className="hover:bg-slate-50 font-mono text-[11px]">
-                          <td className="py-2.5 font-sans font-medium text-slate-800">{feat.feature_name}</td>
-                          <td className="py-2.5 text-slate-700">{feat.current_value.toFixed(3)}</td>
-                          <td className="py-2.5 text-slate-500">{feat.baseline_median.toFixed(3)}</td>
-                          <td className="py-2.5">
-                            <span
-                              className={`px-1.5 py-0.5 rounded font-semibold ${
-                                feat.z_score > 3.0
-                                  ? "bg-rose-100 text-rose-700"
-                                  : feat.z_score > 2.0
-                                  ? "bg-amber-100 text-amber-700"
-                                  : "text-slate-600"
-                              }`}
-                            >
-                              {feat.z_score.toFixed(1)}σ
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-right font-sans font-semibold">
-                            <span className={feat.direction === "HIGH" ? "text-rose-600" : "text-blue-600"}>
-                              {feat.direction}
-                            </span>
-                          </td>
-                        </tr>
-                      ))
+                    {deviations.length > 0 ? (
+                      deviations.map((feat) => {
+                        const validCurrent = typeof feat.current_value === "number" && Number.isFinite(feat.current_value);
+                        const validMedian = typeof feat.baseline_median === "number" && Number.isFinite(feat.baseline_median);
+                        const validZ = typeof feat.z_score === "number" && Number.isFinite(feat.z_score);
+                        return (
+                          <tr key={feat.feature_name} className="hover:bg-slate-50 font-mono text-[11px]">
+                            <td className="py-2.5 font-sans font-medium text-slate-800">{feat.feature_name}</td>
+                            <td className="py-2.5 text-slate-700">{validCurrent ? feat.current_value.toFixed(3) : "--"}</td>
+                            <td className="py-2.5 text-slate-500">{validMedian ? feat.baseline_median.toFixed(3) : "--"}</td>
+                            <td className="py-2.5">
+                              <span
+                                className={`px-1.5 py-0.5 rounded font-semibold ${
+                                  validZ && feat.z_score > 3.0
+                                    ? "bg-rose-100 text-rose-700"
+                                    : validZ && feat.z_score > 2.0
+                                    ? "bg-amber-100 text-amber-700"
+                                    : "text-slate-600"
+                                }`}
+                              >
+                                {validZ ? `${feat.z_score.toFixed(1)}σ` : "--"}
+                              </span>
+                            </td>
+                            <td className="py-2.5 text-right font-sans font-semibold">
+                              <span className={feat.direction === "HIGH" ? "text-rose-600" : "text-blue-600"}>
+                                {feat.direction}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
                     ) : (
                       <tr>
                         <td colSpan={5} className="py-6 text-center text-slate-400 font-sans">
