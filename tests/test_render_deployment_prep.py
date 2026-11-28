@@ -20,7 +20,6 @@ import hashlib
 import os
 from pathlib import Path
 import sqlite3
-import subprocess
 import sys
 
 from fastapi.testclient import TestClient
@@ -34,6 +33,7 @@ from src.storage.bootstrap import (
     resolve_port,
 )
 from src.storage.db import REQUIRED_APPLICATION_TABLES, reset_db_engine
+from tests.conftest import run_isolated_db_subprocess
 
 
 PROD_SECRET = "render_stage5b35d_test_jwt_secret_key_with_sufficient_entropy_2026"
@@ -163,7 +163,7 @@ def _sha256_file(path: Path) -> str:
 
 
 def _run_bootstrap_cli(args, env):
-    return subprocess.run(
+    return run_isolated_db_subprocess(
         [sys.executable, "-m", "src.storage.bootstrap", *args],
         env=env,
         capture_output=True,
