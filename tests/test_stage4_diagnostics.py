@@ -479,3 +479,164 @@ def test_hysteresis_repeated_abnormal_bursts_do_not_accumulate():
     assert alert is not None
     assert alert.status == AlertStatus.CREATED
 
+
+# -------------------------------------------------------------
+# 6. Stage 5B.3.1: CWRU Research Gate Closure & AI4I Input Schema
+# -------------------------------------------------------------
+
+CWRU_VALID_PAYLOAD = {
+    "de_rms": 0.15,
+    "de_peak_to_peak": 0.60,
+    "de_kurtosis": 3.2,
+    "de_skewness": 0.05,
+    "de_crest_factor": 4.0,
+    "de_shape_factor": 1.25,
+    "de_impulse_factor": 4.0,
+    "de_margin_factor": 4.8,
+    "spectral_centroid": 1500.0,
+    "spectral_spread": 500.0,
+    "resonance_band_magnitude_kurtosis": 3.5,
+    "bpfo_envelope_power": 0.02,
+    "bpfi_envelope_power": 0.01,
+    "two_bsf_envelope_power": 0.005,
+    "shaft_harmonics_ratio": 0.4,
+    "high_freq_resonance_ratio": 0.2,
+}
+
+
+def test_cwru_explain_blocked_when_research_gate_unset_or_false(client, monkeypatch):
+    """F-01: /explain/cwru must return 403 before model loading when gate is unset or false."""
+    import src.diagnostics.router as diag_router
+
+    called = False
+
+    def spy_explain(*args, **kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError("explain_cwru_prediction must not be invoked when gated")
+
+    monkeypatch.setattr(diag_router, "explain_cwru_prediction", spy_explain)
+
+    # 1. Unset
+    monkeypatch.delenv("ENABLE_CWRU_RESEARCH_INFERENCE", raising=False)
+    res_unset = client.post("/api/v2/diagnostics/explain/cwru", json=CWRU_VALID_PAYLOAD)
+    assert res_unset.status_code == 403
+    assert "CWRU research inference is disabled" in res_unset.json()["detail"]
+    assert called is False
+
+    # 2. Explicitly false
+    monkeypatch.setenv("ENABLE_CWRU_RESEARCH_INFERENCE", "false")
+    res_false = client.post("/api/v2/diagnostics/explain/cwru", json=CWRU_VALID_PAYLOAD)
+    assert res_false.status_code == 403
+    assert "CWRU research inference is disabled" in res_false.json()["detail"]
+    assert called is False
+
+
+def test_cwru_explain_and_unified_predict_obey_same_gate(client, monkeypatch):
+    """F-01: CWRU explainability & /api/v2/predict share the same ENABLE_CWRU_RESEARCH_INFERENCE gate."""
+    monkeypatch.setenv("ENABLE_CWRU_RESEARCH_INFERENCE", "false")
+    unified_req = {
+        "dataset_id": "cwru_bearing",
+        "task_id": "cwru_bearing_fault_4class",
+        "feature_schema_id": "cwru_time_freq_16feat_v1",
+        "records": CWRU_VALID_PAYLOAD,
+    }
+    assert client.post("/api/v2/predict", json=unified_req).status_code == 403
+    assert client.post("/api/v2/diagnostics/explain/cwru", json=CWRU_VALID_PAYLOAD).status_code == 403
+
+    # AI4I explainability remains unaffected by disabled CWRU research gate
+    ai4i_payload = {
+        "Type": "L",
+        "Air temperature [K]": 298.2,
+        "Process temperature [K]": 308.7,
+        "Rotational speed [rpm]": 1400.0,
+        "Torque [Nm]": 55.0,
+        "Tool wear [min]": 190.0,
+    }
+    ai4i_res = client.post("/api/v2/diagnostics/explain/ai4i", json=ai4i_payload)
+    assert ai4i_res.status_code == 200
+    assert len(ai4i_res.json()["feature_attributions"]) > 0
+
+    # When enabled, both CWRU endpoints succeed
+    monkeypatch.setenv("ENABLE_CWRU_RESEARCH_INFERENCE", "true")
+    assert client.post("/api/v2/predict", json=unified_req).status_code == 200
+    explain_res = client.post("/api/v2/diagnostics/explain/cwru", json=CWRU_VALID_PAYLOAD)
+    assert explain_res.status_code == 200
+    assert len(explain_res.json()["feature_attributions"]) == 16
+
+
+@pytest.mark.parametrize(
+    "invalid_payload",
+    [
+        # Missing required fields
+        {"Type": "L", "Air temperature [K]": 300.0},
+        # Invalid machine Type
+        {
+            "Type": "Z",
+            "Air temperature [K]": 300.0,
+            "Process temperature [K]": 310.0,
+            "Rotational speed [rpm]": 1500.0,
+            "Torque [Nm]": 40.0,
+            "Tool wear [min]": 30.0,
+        },
+        # Out-of-range Air temperature [K]
+        {
+            "Type": "L",
+            "Air temperature [K]": 500.0,
+            "Process temperature [K]": 510.0,
+            "Rotational speed [rpm]": 1500.0,
+            "Torque [Nm]": 40.0,
+            "Tool wear [min]": 30.0,
+        },
+        # Out-of-range Rotational speed [rpm]
+        {
+            "Type": "L",
+            "Air temperature [K]": 300.0,
+            "Process temperature [K]": 310.0,
+            "Rotational speed [rpm]": 100.0,
+            "Torque [Nm]": 40.0,
+            "Tool wear [min]": 30.0,
+        },
+        # Negative Torque [Nm]
+        {
+            "Type": "L",
+            "Air temperature [K]": 300.0,
+            "Process temperature [K]": 310.0,
+            "Rotational speed [rpm]": 1500.0,
+            "Torque [Nm]": -5.0,
+            "Tool wear [min]": 30.0,
+        },
+        # Process temperature < Air temperature (unphysical)
+        {
+            "Type": "L",
+            "Air temperature [K]": 315.0,
+            "Process temperature [K]": 300.0,
+            "Rotational speed [rpm]": 1500.0,
+            "Torque [Nm]": 40.0,
+            "Tool wear [min]": 30.0,
+        },
+        # NaN string / non-finite
+        {
+            "Type": "L",
+            "Air temperature [K]": "NaN",
+            "Process temperature [K]": 310.0,
+            "Rotational speed [rpm]": 1500.0,
+            "Torque [Nm]": 40.0,
+            "Tool wear [min]": 30.0,
+        },
+        # Infinity string / non-finite
+        {
+            "Type": "L",
+            "Air temperature [K]": 300.0,
+            "Process temperature [K]": 310.0,
+            "Rotational speed [rpm]": "Infinity",
+            "Torque [Nm]": 40.0,
+            "Tool wear [min]": 30.0,
+        },
+    ],
+)
+def test_ai4i_explainability_rejects_invalid_inputs_with_422(client, invalid_payload):
+    """F-11: /explain/ai4i must enforce SensorInputSchema and return HTTP 422 on invalid inputs."""
+    res = client.post("/api/v2/diagnostics/explain/ai4i", json=invalid_payload)
+    assert res.status_code == 422
+
