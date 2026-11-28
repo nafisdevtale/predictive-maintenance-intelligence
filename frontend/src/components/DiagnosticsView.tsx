@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   SensorReading,
@@ -18,6 +18,8 @@ import {
   resolveAlert,
   explainAi4i,
   explainCwru,
+  formatApiError,
+  isUnauthorizedError,
 } from "@/lib/api";
 import {
   Stethoscope,
@@ -56,7 +58,7 @@ export function DiagnosticsView({
   onTaskChange,
   cwruResearchEnabled = false,
 }: DiagnosticsViewProps) {
-  const { hasRole } = useAuth();
+  const { isAuthenticated, hasRole, handleApiError } = useAuth();
   const canOperate = hasRole("OPERATOR");
   const canMaintain = hasRole("MAINTAINER");
   // -------------------------------------------------------------
@@ -74,12 +76,17 @@ export function DiagnosticsView({
   const [ai4iPrediction, setAi4iPrediction] = useState<PredictionResult | null>(null);
   const [ai4iExplanation, setAi4iExplanation] = useState<ModelExplanation | null>(null);
   const [explainLoading, setExplainLoading] = useState<boolean>(false);
+  const [explainError, setExplainError] = useState<string | null>(null);
 
   // Operational Anomaly & Alert Management State (Stage 4B)
   const [diagSummary, setDiagSummary] = useState<DiagnosticSummary | null>(null);
   const [diagLoading, setDiagLoading] = useState<boolean>(false);
   const [diagError, setDiagError] = useState<string | null>(null);
+  const [alertActionLoadingId, setAlertActionLoadingId] = useState<string | null>(null);
+  const [alertError, setAlertError] = useState<string | null>(null);
   const [cwruExplanation, setCwruExplanation] = useState<ModelExplanation | null>(null);
+  const [cwruExplainLoading, setCwruExplainLoading] = useState<boolean>(false);
+  const [cwruExplainError, setCwruExplainError] = useState<string | null>(null);
 
   // -------------------------------------------------------------
   // CWRU State & Provenance Presets (from accepted cwru_features_v1.csv)
@@ -281,6 +288,7 @@ export function DiagnosticsView({
 
   const handleAI4IPredict = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (!isAuthenticated || !canOperate || ai4iLoading) return;
 
     if (procTemp < airTemp) {
       setAi4iError(
@@ -291,6 +299,7 @@ export function DiagnosticsView({
 
     setAi4iLoading(true);
     setAi4iError(null);
+    setExplainError(null);
 
     const inputData: SensorReading = {
       Type: type,
@@ -304,8 +313,14 @@ export function DiagnosticsView({
     try {
       const res = await predictTelemetry(inputData);
       setAi4iPrediction(res);
-    } catch (err: any) {
-      setAi4iError(err.message || "Failed to execute diagnostic prediction");
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setAi4iPrediction(null);
+        setAi4iExplanation(null);
+        return;
+      }
+      setAi4iError(formatApiError(err, "Failed to execute diagnostic prediction"));
     } finally {
       setAi4iLoading(false);
     }
@@ -334,8 +349,10 @@ export function DiagnosticsView({
 
   const handleCWRUPredict = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (!isAuthenticated || !canOperate || !cwruResearchEnabled || cwruLoading) return;
     setCwruLoading(true);
     setCwruError(null);
+    setCwruExplainError(null);
 
     try {
       const res = await predictV2({
@@ -345,8 +362,14 @@ export function DiagnosticsView({
         records: cwruFeatures,
       });
       setCwruPrediction(res);
-    } catch (err: any) {
-      setCwruError(err.message || "Failed to execute CWRU diagnostic inference");
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setCwruPrediction(null);
+        setCwruExplanation(null);
+        return;
+      }
+      setCwruError(formatApiError(err, "Failed to execute CWRU diagnostic inference"));
     } finally {
       setCwruLoading(false);
     }
@@ -361,38 +384,88 @@ export function DiagnosticsView({
     }));
   };
 
-  const loadDiagSummary = async () => {
+  const loadDiagSummary = useCallback(async () => {
+    if (!isAuthenticated) return;
     try {
       setDiagLoading(true);
       setDiagError(null);
       const data = await fetchAssetDiagnosticSummary("PUMP-01");
       setDiagSummary(data);
-    } catch (err: any) {
-      setDiagError(err?.message || "Unable to load operational diagnostic summary.");
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setDiagSummary(null);
+        return;
+      }
+      setDiagError(formatApiError(err, "Unable to load operational diagnostic summary."));
     } finally {
       setDiagLoading(false);
     }
-  };
+  }, [handleApiError, isAuthenticated]);
 
-  React.useEffect(() => {
-    if (activeTrack === "operational") {
-      loadDiagSummary();
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setAi4iPrediction(null);
+      setAi4iExplanation(null);
+      setAi4iError(null);
+      setExplainError(null);
+      setCwruPrediction(null);
+      setCwruExplanation(null);
+      setCwruError(null);
+      setCwruExplainError(null);
+      setDiagSummary(null);
+      setDiagError(null);
+      setAlertError(null);
+      return;
     }
-  }, [activeTrack]);
+    if (activeTrack === "operational") {
+      void loadDiagSummary();
+    }
+  }, [activeTrack, isAuthenticated, loadDiagSummary]);
 
   const handleAcknowledgeAlert = async (alertId: string) => {
-    await acknowledgeAlert(alertId, "Plant Operator");
-    await loadDiagSummary();
+    if (!isAuthenticated || !canOperate || alertActionLoadingId) return;
+    try {
+      setAlertActionLoadingId(alertId);
+      setAlertError(null);
+      await acknowledgeAlert(alertId, "Plant Operator");
+      await loadDiagSummary();
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setDiagSummary(null);
+        return;
+      }
+      setAlertError(formatApiError(err, "Failed to acknowledge alert."));
+    } finally {
+      setAlertActionLoadingId(null);
+    }
   };
 
   const handleResolveAlert = async (alertId: string) => {
-    await resolveAlert(alertId, "Maintenance Lead", "Inspected coupling and cleared defect");
-    await loadDiagSummary();
+    if (!isAuthenticated || !canMaintain || alertActionLoadingId) return;
+    try {
+      setAlertActionLoadingId(alertId);
+      setAlertError(null);
+      await resolveAlert(alertId, "Maintenance Lead", "Inspected coupling and cleared defect");
+      await loadDiagSummary();
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setDiagSummary(null);
+        return;
+      }
+      setAlertError(formatApiError(err, "Failed to resolve alert."));
+    } finally {
+      setAlertActionLoadingId(null);
+    }
   };
 
   const handleExplainAI4I = async () => {
+    if (!isAuthenticated || !canOperate || explainLoading) return;
     try {
       setExplainLoading(true);
+      setExplainError(null);
       const exp = await explainAi4i({
         Type: type,
         "Air temperature [K]": airTemp,
@@ -402,14 +475,23 @@ export function DiagnosticsView({
         "Tool wear [min]": toolWear,
       });
       setAi4iExplanation(exp);
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setAi4iExplanation(null);
+        return;
+      }
+      setExplainError(formatApiError(err, "Failed to compute AI4I feature attribution."));
     } finally {
       setExplainLoading(false);
     }
   };
 
   const handleExplainCWRU = async () => {
+    if (!isAuthenticated || !canOperate || !cwruResearchEnabled || cwruExplainLoading) return;
     try {
-      setExplainLoading(true);
+      setCwruExplainLoading(true);
+      setCwruExplainError(null);
       const exp = await explainCwru(
         cwruFeatures,
         cwruTask === "cwru_bearing_fault_3class"
@@ -417,8 +499,15 @@ export function DiagnosticsView({
           : "cwru_bearing_fault_4class_rf_v1"
       );
       setCwruExplanation(exp);
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setCwruExplanation(null);
+        return;
+      }
+      setCwruExplainError(formatApiError(err, "Failed to compute CWRU feature attribution."));
     } finally {
-      setExplainLoading(false);
+      setCwruExplainLoading(false);
     }
   };
 
@@ -632,16 +721,23 @@ export function DiagnosticsView({
               </div>
 
               {ai4iError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-start gap-2">
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-start gap-2" role="alert">
                   <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                   <span>{ai4iError}</span>
                 </div>
               )}
 
+              {!canOperate && (
+                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5" data-testid="ai4i-role-notice">
+                  Executing live AI4I diagnostic predictions requires OPERATOR role or higher.
+                </p>
+              )}
+
               <button
                 type="submit"
-                disabled={ai4iLoading}
-                className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+                disabled={ai4iLoading || !canOperate}
+                title={!canOperate ? "Requires OPERATOR role or higher" : "Execute AI4I diagnostic assessment"}
+                className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {ai4iLoading ? "Computing Model Prediction..." : "Execute AI4I Diagnostic Assessment"}
               </button>
@@ -720,16 +816,24 @@ export function DiagnosticsView({
                 </div>
 
                 {/* Explainability Section */}
-                <div className="pt-2 border-t border-slate-100">
+                <div className="pt-2 border-t border-slate-100 space-y-2">
                   <button
                     type="button"
-                    onClick={handleExplainAI4I}
-                    disabled={explainLoading}
-                    className="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 transition border border-indigo-200"
+                    onClick={() => void handleExplainAI4I()}
+                    disabled={explainLoading || !canOperate}
+                    title={!canOperate ? "Requires OPERATOR role or higher" : "Explain AI4I prediction"}
+                    className="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5 transition border border-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Sliders className="w-3.5 h-3.5" />
                     <span>{explainLoading ? "Computing Exact Path Attributions..." : "Explain Prediction (Saabas Tree-Path Decomposition)"}</span>
                   </button>
+
+                  {explainError && (
+                    <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs flex items-start gap-2" role="alert">
+                      <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>{explainError}</span>
+                    </div>
+                  )}
 
                   {ai4iExplanation && (
                     <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
