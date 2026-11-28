@@ -269,12 +269,13 @@ def test_admin_role_full_access(client):
     assert client.get("/api/v2/auth/users", headers=admin_headers).status_code == 200
 
 
-def test_cwru_explain_rbac_enforcement(client):
+def test_cwru_explain_rbac_enforcement(client, monkeypatch):
     """
-    Verifies that POST /api/v2/diagnostics/explain/cwru returns:
+    Verifies that POST /api/v2/diagnostics/explain/cwru enforces both RBAC and CWRU research gating:
     - 401 without a token.
     - 403 for an authenticated VIEWER.
-    - Successful authorization (200) for an OPERATOR with a valid request.
+    - 403 for an authenticated OPERATOR when ENABLE_CWRU_RESEARCH_INFERENCE is disabled/unset.
+    - 200 for an authenticated OPERATOR when ENABLE_CWRU_RESEARCH_INFERENCE=true.
     """
     cwru_payload = {
         "de_rms": 0.15,
@@ -295,6 +296,8 @@ def test_cwru_explain_rbac_enforcement(client):
         "high_freq_resonance_ratio": 0.2,
     }
 
+    monkeypatch.delenv("ENABLE_CWRU_RESEARCH_INFERENCE", raising=False)
+
     # 1. Unauthenticated -> 401
     res_unauth = client.post("/api/v2/diagnostics/explain/cwru", json=cwru_payload)
     assert res_unauth.status_code == 401
@@ -305,8 +308,14 @@ def test_cwru_explain_rbac_enforcement(client):
     res_viewer = client.post("/api/v2/diagnostics/explain/cwru", json=cwru_payload, headers=viewer_headers)
     assert res_viewer.status_code == 403
 
-    # 3. Authenticated OPERATOR -> 200 OK
+    # 3. Authenticated OPERATOR when research gate is disabled -> 403 Forbidden
     op_headers = get_auth_headers("OPERATOR", "operator_user")
+    res_operator_gated = client.post("/api/v2/diagnostics/explain/cwru", json=cwru_payload, headers=op_headers)
+    assert res_operator_gated.status_code == 403
+    assert "CWRU research inference is disabled" in res_operator_gated.json()["detail"]
+
+    # 4. Authenticated OPERATOR when explicitly enabled -> 200 OK
+    monkeypatch.setenv("ENABLE_CWRU_RESEARCH_INFERENCE", "true")
     res_operator = client.post("/api/v2/diagnostics/explain/cwru", json=cwru_payload, headers=op_headers)
     assert res_operator.status_code == 200
     data = res_operator.json()
