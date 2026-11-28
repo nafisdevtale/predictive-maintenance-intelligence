@@ -373,20 +373,43 @@ describe("Frontend API Client & Token Management", () => {
   // 5. Endpoint Correctness
   // -------------------------------------------------------------
 
-  it("17. Asset telemetry uses the actual /latest route", async () => {
+  it("17. Asset telemetry uses the actual /latest route and canonical quality contract", async () => {
+    const backendTelemetryPayload = {
+      asset_id: "PUMP-01",
+      asset_name: "Centrifugal Slurry Pump #1",
+      operating_status: "OPERATIONAL",
+      latest_feature: null,
+      latest_window: null,
+      sensor_readings: {},
+      data_quality: {
+        status: "HEALTHY",
+        received_batches: 3,
+        accepted_batches: 3,
+        rejected_batches: 0,
+        duplicate_batches: 0,
+        sequence_gaps: 0,
+        out_of_order_batches: 0,
+        total_samples_ingested: 6144,
+        active_sensor_channels: 1,
+        total_quality_events: 0,
+        recent_quality_events: [],
+      },
+    };
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ asset_id: "PUMP-01", operating_status: "NORMAL" }),
+      json: async () => backendTelemetryPayload,
     });
     global.fetch = mockFetch;
 
     setAuthToken("operator_token");
-    await fetchAssetTelemetry("PUMP-01");
+    const telemetry = await fetchAssetTelemetry("PUMP-01");
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [url] = mockFetch.mock.calls[0];
     expect(url).toContain("/api/v2/telemetry/assets/PUMP-01/latest");
     expect(url).not.toContain("/telemetry/assets/PUMP-01/telemetry");
+    expect(telemetry.data_quality?.status).toBe("HEALTHY");
+    expect(telemetry.data_quality?.total_quality_events).toBe(0);
   });
 
   it("18. Existing API wrappers continue to use their correct methods, payloads, and routes", async () => {
@@ -434,12 +457,36 @@ describe("Frontend API Client & Token Management", () => {
       expect.objectContaining({ method: "POST" })
     );
 
-    // Diagnostics summary
-    await fetchAssetDiagnosticSummary("ASSET-01");
+    // Diagnostics summary (canonical backend DiagnosticSummary contract)
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        asset_id: "ASSET-01",
+        timestamp: "2026-11-28T10:00:00Z",
+        operating_status: "OPERATIONAL",
+        data_quality_status: "HEALTHY",
+        current_anomaly_level: "LOW",
+        current_anomaly_score: 0.42,
+        active_alerts_count: 0,
+        active_alerts: [],
+        feature_deviations: [
+          {
+            feature_name: "rms_g",
+            current_value: 0.12,
+            baseline_median: 0.08,
+            z_score: 2.7,
+            direction: "HIGH",
+          },
+        ],
+      }),
+    });
+    const diagSummary = await fetchAssetDiagnosticSummary("ASSET-01");
     expect(mockFetch).toHaveBeenLastCalledWith(
       expect.stringContaining("/api/v2/diagnostics/assets/ASSET-01/summary"),
       expect.anything()
     );
+    expect(diagSummary.current_anomaly_score).toBe(0.42);
+    expect(diagSummary.feature_deviations).toHaveLength(1);
 
     // Acknowledge alert
     await acknowledgeAlert("ALT-01", "Operator1");
