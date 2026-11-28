@@ -600,4 +600,425 @@ describe("AuthContext & Session Hydration", () => {
     expect(() => render(<Outside />)).toThrow("useAuth must be used within an AuthProvider.");
     consoleSpy.mockRestore();
   });
+
+  it("15. login B completing while logout A is pending is not cleared when logout A finishes", async () => {
+    window.sessionStorage.setItem(AUTH_STORAGE_KEY, "token_A");
+
+    let resolveLogoutA!: (res: Response) => void;
+    global.fetch = vi.fn().mockImplementation((url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.endsWith("/api/v2/auth/me")) {
+        return Promise.resolve(
+          jsonResponse({
+            status: "authenticated",
+            user_id: "usr_A",
+            username: "user_A",
+            role: "OPERATOR",
+          })
+        );
+      }
+      if (target.endsWith("/api/v2/auth/logout")) {
+        return new Promise<Response>((resolve) => {
+          resolveLogoutA = resolve;
+        });
+      }
+      if (target.endsWith("/api/v2/auth/login")) {
+        return Promise.resolve(
+          jsonResponse({
+            access_token: "token_B",
+            token_type: "Bearer",
+            expires_in_seconds: 28800,
+            user: {
+              user_id: "usr_B",
+              username: "user_B",
+              email: "b@plant.local",
+              role: "ADMIN",
+            },
+          })
+        );
+      }
+      throw new Error(`Unexpected URL: ${target}`);
+    });
+
+    let latestCtx!: AuthContextValue;
+    render(
+      <AuthProvider>
+        <TestConsumer
+          onAuth={(ctx) => {
+            latestCtx = ctx;
+          }}
+        />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("username")).toHaveTextContent("user_A");
+    });
+
+    let logoutPromise!: Promise<void>;
+    act(() => {
+      logoutPromise = latestCtx.logout();
+    });
+
+    await act(async () => {
+      await latestCtx.login("user_B", "valid-password-B");
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    expect(screen.getByTestId("username")).toHaveTextContent("user_B");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("token_B");
+    expect(getAuthToken()).toBe("token_B");
+
+    await act(async () => {
+      resolveLogoutA(jsonResponse({ status: "success" }));
+      await logoutPromise;
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    expect(screen.getByTestId("username")).toHaveTextContent("user_B");
+    expect(screen.getByTestId("role")).toHaveTextContent("ADMIN");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("token_B");
+    expect(getAuthToken()).toBe("token_B");
+  });
+
+  it("16. logout starting while /auth/me is pending prevents late /auth/me from restoring auth", async () => {
+    window.sessionStorage.setItem(AUTH_STORAGE_KEY, "pending_me_token");
+
+    let resolveMe!: (res: Response) => void;
+    global.fetch = vi.fn().mockImplementation((url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.endsWith("/api/v2/auth/me")) {
+        return new Promise<Response>((resolve) => {
+          resolveMe = resolve;
+        });
+      }
+      if (target.endsWith("/api/v2/auth/logout")) {
+        return Promise.resolve(jsonResponse({ status: "success" }));
+      }
+      throw new Error(`Unexpected URL: ${target}`);
+    });
+
+    let latestCtx!: AuthContextValue;
+    render(
+      <AuthProvider>
+        <TestConsumer
+          onAuth={(ctx) => {
+            latestCtx = ctx;
+          }}
+        />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(resolveMe).toBeDefined();
+    });
+
+    await act(async () => {
+      await latestCtx.logout();
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("false");
+    expect(screen.getByTestId("hydrating")).toHaveTextContent("false");
+
+    await act(async () => {
+      resolveMe(
+        jsonResponse({
+          status: "authenticated",
+          user_id: "usr_late",
+          username: "late_user",
+          role: "ADMIN",
+        })
+      );
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("false");
+    expect(screen.getByTestId("username")).toHaveTextContent("none");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
+    expect(getAuthToken()).toBeNull();
+  });
+
+  it("17. late /auth/me 200 response arriving after newer login does not overwrite new user", async () => {
+    window.sessionStorage.setItem(AUTH_STORAGE_KEY, "stale_token_1");
+
+    let resolveStaleMe!: (res: Response) => void;
+    global.fetch = vi.fn().mockImplementation((url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.endsWith("/api/v2/auth/me")) {
+        return new Promise<Response>((resolve) => {
+          resolveStaleMe = resolve;
+        });
+      }
+      if (target.endsWith("/api/v2/auth/login")) {
+        return Promise.resolve(
+          jsonResponse({
+            access_token: "fresh_token_2",
+            token_type: "Bearer",
+            expires_in_seconds: 28800,
+            user: {
+              user_id: "usr_new",
+              username: "new_operator",
+              email: "new@plant.local",
+              role: "OPERATOR",
+            },
+          })
+        );
+      }
+      throw new Error(`Unexpected URL: ${target}`);
+    });
+
+    let latestCtx!: AuthContextValue;
+    render(
+      <AuthProvider>
+        <TestConsumer
+          onAuth={(ctx) => {
+            latestCtx = ctx;
+          }}
+        />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(resolveStaleMe).toBeDefined();
+    });
+
+    await act(async () => {
+      await latestCtx.login("new_operator", "new-password-123");
+    });
+
+    await act(async () => {
+      resolveStaleMe(
+        jsonResponse({
+          status: "authenticated",
+          user_id: "usr_old",
+          username: "old_viewer",
+          role: "VIEWER",
+        })
+      );
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    expect(screen.getByTestId("username")).toHaveTextContent("new_operator");
+    expect(screen.getByTestId("role")).toHaveTextContent("OPERATOR");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("fresh_token_2");
+    expect(getAuthToken()).toBe("fresh_token_2");
+  });
+
+  it("18. late /auth/me 401 response arriving after newer login does not invalidate new token", async () => {
+    window.sessionStorage.setItem(AUTH_STORAGE_KEY, "stale_expired_token");
+
+    let resolveStaleMe!: (res: Response) => void;
+    global.fetch = vi.fn().mockImplementation((url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.endsWith("/api/v2/auth/me")) {
+        return new Promise<Response>((resolve) => {
+          resolveStaleMe = resolve;
+        });
+      }
+      if (target.endsWith("/api/v2/auth/login")) {
+        return Promise.resolve(
+          jsonResponse({
+            access_token: "valid_new_token",
+            token_type: "Bearer",
+            expires_in_seconds: 28800,
+            user: {
+              user_id: "usr_new_2",
+              username: "fresh_admin",
+              email: "admin@plant.local",
+              role: "ADMIN",
+            },
+          })
+        );
+      }
+      throw new Error(`Unexpected URL: ${target}`);
+    });
+
+    let latestCtx!: AuthContextValue;
+    render(
+      <AuthProvider>
+        <TestConsumer
+          onAuth={(ctx) => {
+            latestCtx = ctx;
+          }}
+        />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(resolveStaleMe).toBeDefined();
+    });
+
+    await act(async () => {
+      await latestCtx.login("fresh_admin", "valid-admin-pass");
+    });
+
+    await act(async () => {
+      resolveStaleMe(jsonResponse({ detail: "Expired stale token" }, 401));
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    expect(screen.getByTestId("username")).toHaveTextContent("fresh_admin");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("valid_new_token");
+    expect(getAuthToken()).toBe("valid_new_token");
+  });
+
+  it("19. overlapping hydration attempts ignore stale response and apply latest attempt", async () => {
+    window.sessionStorage.setItem(AUTH_STORAGE_KEY, "overlap_token");
+
+    const resolvers: Array<(res: Response) => void> = [];
+    global.fetch = vi.fn().mockImplementation(() => {
+      return new Promise<Response>((resolve) => {
+        resolvers.push(resolve);
+      });
+    });
+
+    let latestCtx!: AuthContextValue;
+    render(
+      <AuthProvider>
+        <TestConsumer
+          onAuth={(ctx) => {
+            latestCtx = ctx;
+          }}
+        />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(resolvers.length).toBe(1);
+    });
+
+    let retryPromise!: Promise<void>;
+    act(() => {
+      retryPromise = latestCtx.retryHydration();
+    });
+
+    await waitFor(() => {
+      expect(resolvers.length).toBe(2);
+    });
+
+    // Stale first attempt fails with 401; must NOT invalidate or clear storage
+    await act(async () => {
+      resolvers[0](jsonResponse({ detail: "Stale 401" }, 401));
+    });
+
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("overlap_token");
+    expect(screen.getByTestId("hydrating")).toHaveTextContent("true");
+
+    // Latest second attempt succeeds
+    await act(async () => {
+      resolvers[1](
+        jsonResponse({
+          status: "authenticated",
+          user_id: "usr_latest",
+          username: "latest_user",
+          role: "MAINTAINER",
+        })
+      );
+      await retryPromise;
+    });
+
+    expect(screen.getByTestId("hydrating")).toHaveTextContent("false");
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    expect(screen.getByTestId("username")).toHaveTextContent("latest_user");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("overlap_token");
+  });
+
+  it("20. HTTP 503 during hydration preserves stored token, surfaces sessionError, and recovers on retry", async () => {
+    window.sessionStorage.setItem(AUTH_STORAGE_KEY, "token_503_keep");
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ detail: "Service temporarily unavailable" }, 503))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          status: "authenticated",
+          user_id: "usr_503",
+          username: "recovered_op",
+          role: "OPERATOR",
+        })
+      );
+    global.fetch = fetchMock;
+
+    let latestCtx!: AuthContextValue;
+    render(
+      <AuthProvider>
+        <TestConsumer
+          onAuth={(ctx) => {
+            latestCtx = ctx;
+          }}
+        />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("hydrating")).toHaveTextContent("false");
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("false");
+    expect(screen.getByTestId("session-error")).toHaveTextContent("Service temporarily unavailable");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("token_503_keep");
+    expect(getAuthToken()).toBe("token_503_keep");
+
+    await act(async () => {
+      await latestCtx.retryHydration();
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("true");
+    expect(screen.getByTestId("username")).toHaveTextContent("recovered_op");
+    expect(screen.getByTestId("session-error")).toHaveTextContent("none");
+  });
+
+  it("21. rejects malformed login and /auth/me payloads without establishing a session", async () => {
+    window.sessionStorage.setItem(AUTH_STORAGE_KEY, "token_bad_me");
+
+    global.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.endsWith("/api/v2/auth/me")) {
+        return jsonResponse({
+          status: "unauthenticated",
+          user_id: "usr_1",
+          username: "bad_me",
+          role: "ADMIN",
+        });
+      }
+      if (target.endsWith("/api/v2/auth/login")) {
+        return jsonResponse({
+          access_token: "tok_bad_role",
+          token_type: "Bearer",
+          user: {
+            user_id: "usr_x",
+            username: "bad_role_user",
+            role: "SUPERUSER",
+          },
+        });
+      }
+      throw new Error(`Unexpected URL: ${target}`);
+    });
+
+    let latestCtx!: AuthContextValue;
+    render(
+      <AuthProvider>
+        <TestConsumer
+          onAuth={(ctx) => {
+            latestCtx = ctx;
+          }}
+        />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("hydrating")).toHaveTextContent("false");
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("false");
+    expect(screen.getByTestId("session-error")).not.toHaveTextContent("none");
+
+    await act(async () => {
+      await expect(latestCtx.login("bad_role_user", "password")).rejects.toThrow(
+        "Login response user has unrecognized role."
+      );
+    });
+
+    expect(screen.getByTestId("authenticated")).toHaveTextContent("false");
+    expect(window.sessionStorage.getItem(AUTH_STORAGE_KEY)).toBe("token_bad_me");
+  });
 });
