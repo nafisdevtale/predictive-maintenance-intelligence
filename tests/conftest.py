@@ -18,7 +18,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import tempfile
-from typing import Any, Dict, Mapping, Optional, Sequence, Set
+from typing import Any, Dict, Mapping, Optional, Sequence, Set, Union
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
@@ -114,15 +114,22 @@ def prepare_isolated_subprocess_env(env: Optional[Mapping[str, str]] = None) -> 
     return target_env
 
 
+SubprocessCmdArg = Union[str, bytes, os.PathLike]
+SubprocessCmd = Union[SubprocessCmdArg, Sequence[SubprocessCmdArg]]
+
+
 def run_isolated_db_subprocess(
-    cmd: Sequence[str],
+    cmd: SubprocessCmd,
     *,
     env: Optional[Mapping[str, str]] = None,
     **kwargs: Any,
 ) -> subprocess.CompletedProcess:
     """Runs a database-related subprocess with enforced temporary DATABASE_PATH isolation."""
     isolated_env = prepare_isolated_subprocess_env(env)
-    return subprocess.run(list(cmd), env=isolated_env, **kwargs)
+    normalized_cmd: SubprocessCmd = (
+        cmd if isinstance(cmd, (str, bytes, os.PathLike)) else list(cmd)
+    )
+    return subprocess.run(normalized_cmd, env=isolated_env, **kwargs)
 
 
 def _install_fail_fast_safeguards() -> None:
