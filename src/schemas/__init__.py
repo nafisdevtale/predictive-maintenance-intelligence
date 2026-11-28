@@ -18,6 +18,7 @@ from src.schemas.prediction import (
     InferenceRequest,
     PredictionAuditRecord,
     PredictionResult,
+    SensorInputSchema,
 )
 
 __all__ = [
@@ -32,4 +33,5 @@ __all__ = [
     "InferenceRequest",
     "PredictionAuditRecord",
     "PredictionResult",
+    "SensorInputSchema",
 ]
