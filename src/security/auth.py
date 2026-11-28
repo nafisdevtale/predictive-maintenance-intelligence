@@ -121,15 +121,14 @@ def validate_password_strength(
 
 def validate_production_security_configuration(require_bootstrap_passwords: bool = True) -> None:
     """
-    Enforces strict production security configuration when ENVIRONMENT=production.
+    Enforces strict production security configuration when running in production
+    (ENVIRONMENT=production/prod, IS_PRODUCTION=true/1, or VERCEL_ENV=production).
     Prevents application startup if default secrets or weak credentials are detected.
     Secrets are never printed to runtime logs.
     """
-    is_prod = (
-        os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
-        or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
-    )
-    if not is_prod:
+    from src.storage.db import is_production_environment
+
+    if not is_production_environment():
         return
 
     # 1. JWT_SECRET_KEY validation
@@ -427,8 +426,9 @@ class AuthService:
                 op_pwd = os.environ.get("BOOTSTRAP_OPERATOR_PASSWORD", "OperatorPass123!")
 
             # Check if running in production mode without explicit configuration
-            is_prod = os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
-            if is_prod and admin_pwd == "AdminPass123!":
+            from src.storage.db import is_production_environment
+
+            if is_production_environment() and admin_pwd == "AdminPass123!":
                 import logging
                 logging.getLogger("uvicorn.error").critical(
                     "SECURITY WARNING: Default bootstrap admin password detected in production environment! "
