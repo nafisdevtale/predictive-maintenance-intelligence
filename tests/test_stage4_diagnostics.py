@@ -640,3 +640,58 @@ def test_ai4i_explainability_rejects_invalid_inputs_with_422(client, invalid_pay
     res = client.post("/api/v2/diagnostics/explain/ai4i", json=invalid_payload)
     assert res.status_code == 422
 
+
+# -------------------------------------------------------------
+# 7. Stage 5B.3.2: DiagnosticSummary Canonical Contract (F-02)
+# -------------------------------------------------------------
+
+def test_diagnostic_summary_canonical_contract_and_deviations(client):
+    """F-02: /api/v2/diagnostics/assets/{id}/summary conforms to canonical DiagnosticSummary schema."""
+    from src.diagnostics.models import DiagnosticSummary
+    from src.diagnostics.service import DiagnosticService
+    from src.telemetry.models import OperationalFeatureRecord, TelemetrySourceType
+
+    # Direct service verification with abnormal vibration features
+    svc = DiagnosticService()
+    abnormal_feat = OperationalFeatureRecord(
+        asset_id="PUMP-01",
+        sensor_id="ACCEL-PUMP-01-DE",
+        window_id="win_contract_1",
+        rms_g=0.95,
+        mean_abs_g=0.72,
+        peak_abs_g=3.80,
+        peak_to_peak_g=7.20,
+        skewness=0.80,
+        pearson_kurtosis=7.50,
+        crest_factor=4.0,
+        shape_factor=1.32,
+        impulse_factor=5.28,
+        dominant_frequency_hz=88.0,
+        spectral_centroid_hz=920.0,
+        spectral_spread_hz=510.0,
+        source_type=TelemetrySourceType.SIMULATED,
+    )
+    svc.evaluate_operational_features(abnormal_feat)
+    summary_obj = svc.get_asset_diagnostic_summary("PUMP-01")
+    assert isinstance(summary_obj, DiagnosticSummary)
+    dumped = summary_obj.model_dump()
+    assert 0.0 <= dumped["current_anomaly_score"] <= 1.0
+    assert dumped["current_anomaly_level"] in ("LOW", "MODERATE", "HIGH", "CRITICAL")
+    assert len(dumped["feature_deviations"]) > 0
+    assert {"feature_name", "current_value", "baseline_median", "z_score", "direction"}.issubset(
+        dumped["feature_deviations"][0].keys()
+    )
+
+    # HTTP endpoint contract verification
+    res = client.get("/api/v2/diagnostics/assets/PUMP-01/summary")
+    assert res.status_code == 200
+    data = res.json()
+    validated = DiagnosticSummary(**data)
+    assert validated.asset_id == "PUMP-01"
+    assert "current_anomaly_score" in data
+    assert "feature_deviations" in data
+    assert "data_quality_status" in data
+    assert "latest_anomaly_score" not in data
+    assert "top_anomaly_features" not in data
+    assert "operating_condition_summary" not in data
+
