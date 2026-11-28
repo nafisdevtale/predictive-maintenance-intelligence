@@ -63,6 +63,29 @@ export class AuthenticationRequiredError extends ApiError {
   }
 }
 
+export function isUnauthorizedError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+export function formatApiError(
+  error: unknown,
+  fallback: string = "Unable to complete request."
+): string {
+  if (error instanceof ApiError) {
+    if (error.isNetworkError) {
+      return error.message || "Network error: Unable to reach the backend service.";
+    }
+    if (error.status === 429 && error.retryAfter !== undefined) {
+      return `${error.detail} (Retry after ${error.retryAfter}s)`;
+    }
+    return error.detail || error.message || fallback;
+  }
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
+}
+
 export interface ApiFetchOptions extends RequestInit {
   isPublic?: boolean;
   explicitToken?: string | null;
