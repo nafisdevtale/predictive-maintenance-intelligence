@@ -205,6 +205,45 @@ def test_subprocess_isolation_policy_inherited_overridden_missing_and_forbidden(
             )
 
 
+def test_run_isolated_db_subprocess_command_argument_types(tmp_path):
+    # 1. String command with shell=True preserves string without character splitting
+    shell_cmd = (
+        f'"{sys.executable}" -c "from src.storage.db import get_database_path; '
+        'print(get_database_path().resolve())"'
+    )
+    res_shell = run_isolated_db_subprocess(
+        shell_cmd,
+        shell=True,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert Path(res_shell.stdout.strip()).resolve() != PROD_DB
+
+    # 2. os.PathLike executable preserves Path argument without TypeError
+    helper_script = tmp_path / "print_db_path.sh"
+    helper_script.write_text("#!/bin/sh\nprintf '%s\\n' \"$DATABASE_PATH\"\n", encoding="utf-8")
+    os.chmod(helper_script, 0o755)
+    override_db = (tmp_path / "path_exec_override.db").resolve()
+    res_path = run_isolated_db_subprocess(
+        helper_script,
+        env={**os.environ, "DATABASE_PATH": str(override_db)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert Path(res_path.stdout.strip()).resolve() == override_db
+
+    # 3. Sequence (tuple) of string/PathLike arguments works cleanly
+    tuple_cmd = (
+        Path(sys.executable),
+        "-c",
+        "from src.storage.db import get_database_path; print(get_database_path().resolve())",
+    )
+    res_tuple = run_isolated_db_subprocess(tuple_cmd, capture_output=True, text=True, check=True)
+    assert Path(res_tuple.stdout.strip()).resolve() != PROD_DB
+
+
 def test_auth_service_path_normalization_preserves_singleton_and_rebinds_on_change(
     tmp_path, monkeypatch
 ):
