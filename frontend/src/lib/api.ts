@@ -214,18 +214,32 @@ export interface OverviewResponse {
 
 export interface EvaluationThresholdMetrics {
   threshold?: number;
-  average_precision_pr_auc?: number;
-  pr_auc?: number;
-  roc_auc?: number;
+  average_precision_pr_auc: number;
+  roc_auc: number;
   brier_score?: number;
-  precision?: number;
-  recall?: number;
-  f1_score?: number;
-  f1?: number;
-  f2_score?: number;
-  f2?: number;
+  precision: number;
+  recall: number;
+  f1_score: number;
+  f2_score: number;
   balanced_accuracy?: number;
+  confusion_matrix?: Record<string, number>;
   operational_tradeoff_note?: string;
+}
+
+export interface F2OptimalThresholdResult {
+  optimization_metric?: string;
+  optimal_threshold: number;
+  best_score?: number;
+  default_0_5_metrics?: EvaluationThresholdMetrics;
+  optimal_threshold_metrics: EvaluationThresholdMetrics;
+  threshold_curve?: Array<{
+    threshold: number;
+    precision: number;
+    recall: number;
+    f1_score: number;
+    f2_score: number;
+  }>;
+  method_documentation?: string;
 }
 
 export interface MetricsResponse {
@@ -246,31 +260,23 @@ export interface MetricsResponse {
     features: string[];
   };
   out_of_fold_validation_results: {
-    logistic_regression?: {
-      default_threshold_0_5?: EvaluationThresholdMetrics;
-      f2_optimal_threshold?: {
-        optimal_threshold?: number;
-        optimal_threshold_metrics?: EvaluationThresholdMetrics;
-        default_0_5_metrics?: EvaluationThresholdMetrics;
-      };
+    logistic_regression: {
+      default_threshold_0_5: EvaluationThresholdMetrics;
+      f2_optimal_threshold: F2OptimalThresholdResult;
     };
-    random_forest?: {
-      default_threshold_0_5?: EvaluationThresholdMetrics;
-      f2_optimal_threshold?: {
-        optimal_threshold?: number;
-        optimal_threshold_metrics?: EvaluationThresholdMetrics;
-        default_0_5_metrics?: EvaluationThresholdMetrics;
-      };
+    random_forest: {
+      default_threshold_0_5: EvaluationThresholdMetrics;
+      f2_optimal_threshold: F2OptimalThresholdResult;
     };
   };
   held_out_test_results: {
-    logistic_regression?: {
-      default_threshold_0_5?: EvaluationThresholdMetrics;
-      training_selected_threshold?: EvaluationThresholdMetrics;
+    logistic_regression: {
+      default_threshold_0_5: EvaluationThresholdMetrics;
+      training_selected_threshold: EvaluationThresholdMetrics;
     };
-    random_forest?: {
-      default_threshold_0_5?: EvaluationThresholdMetrics;
-      training_selected_threshold?: EvaluationThresholdMetrics;
+    random_forest: {
+      default_threshold_0_5: EvaluationThresholdMetrics;
+      training_selected_threshold: EvaluationThresholdMetrics;
     };
   };
   feature_importance_rf: Record<string, number>;
