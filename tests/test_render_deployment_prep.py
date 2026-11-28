@@ -1,5 +1,5 @@
 """
-Stage 5B.3.5D — Render Docker Migration & Safe Provisioning Tests.
+Stage 5B.3.5D / 5B.3.5D.1 — Render Docker Migration, Readiness & Safe Provisioning Tests.
 
 Verifies:
 1. Missing database aborts safely in normal production mode without creating DB files.
@@ -7,19 +7,27 @@ Verifies:
 3. Explicit bootstrap mode provisions schema, deep-checks integrity, seeds accounts, and refuses overwrites.
 4. Normal production startup succeeds once DB is provisioned and leaves existing data untouched.
 5. Runtime PORT resolution validates allowed ranges and handles defaults cleanly.
-6. CLI --check-only subprocess flow and Dockerfile / .dockerignore security invariants.
+6. CLI --check-only performs strictly read-only validation regardless of ALLOW_INITIAL_DB_BOOTSTRAP
+   (never creates, initializes, migrates, seeds, or modifies a database).
+7. Readiness probe (/api/v2/health/ready) is registered, requires no authentication, returns HTTP 200
+   when healthy, and returns HTTP 503 when database or model registry checks fail.
+8. Dockerfile, .dockerignore, and docs/deployment/render.md invariants.
 
 Uses strictly isolated temporary directories (`tmp_path`) — never touches data/production_maintenance.db.
 """
 
+import hashlib
 import os
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 
+from fastapi.testclient import TestClient
 import pytest
 
+from app import app
+import src.observability.metrics as metrics_mod
 from src.storage.bootstrap import (
     main as bootstrap_main,
     prepare_database_for_startup,
@@ -150,9 +158,108 @@ def test_port_resolution_and_validation(monkeypatch):
         resolve_port("not_a_port")
 
 
-def test_cli_check_only_subprocess_flow(tmp_path):
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _run_bootstrap_cli(args, env):
+    return subprocess.run(
+        [sys.executable, "-m", "src.storage.bootstrap", *args],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.mark.parametrize("bootstrap_flag", ["false", "true"])
+@pytest.mark.parametrize("environment_value", ["production", "development"])
+def test_check_only_missing_db_never_creates_file_regardless_of_bootstrap_flag(
+    tmp_path, bootstrap_flag, environment_value
+):
+    mount_dir = tmp_path / f"mount_{environment_value}_{bootstrap_flag}"
+    mount_dir.mkdir(parents=True, exist_ok=True)
+    target_db = mount_dir / "production_maintenance.db"
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "ENVIRONMENT": environment_value,
+            "DATABASE_PATH": str(target_db),
+            "JWT_SECRET_KEY": PROD_SECRET,
+            "BOOTSTRAP_ADMIN_PASSWORD": PROD_ADMIN_PWD,
+            "BOOTSTRAP_OPERATOR_PASSWORD": PROD_OP_PWD,
+            "ALLOW_INITIAL_DB_BOOTSTRAP": bootstrap_flag,
+            "PORT": "10000",
+        }
+    )
+
+    res = _run_bootstrap_cli(["--check-only"], env=env)
+    combined = res.stdout + res.stderr
+    assert res.returncode != 0
+    assert "missing" in combined.lower()
+    assert not target_db.exists()
+    assert list(mount_dir.iterdir()) == []
+    assert PROD_SECRET not in combined
+    assert PROD_ADMIN_PWD not in combined
+
+
+@pytest.mark.parametrize("bootstrap_flag", ["false", "true"])
+def test_check_only_invalid_or_incomplete_db_exits_nonzero_without_modifying_file(
+    tmp_path, bootstrap_flag
+):
+    corrupt_db = tmp_path / f"corrupt_{bootstrap_flag}.db"
+    corrupt_bytes = b"not a valid sqlite database payload"
+    corrupt_db.write_bytes(corrupt_bytes)
+    corrupt_hash_before = _sha256_file(corrupt_db)
+
+    incomplete_db = tmp_path / f"incomplete_{bootstrap_flag}.db"
+    conn = sqlite3.connect(str(incomplete_db))
+    try:
+        conn.execute("CREATE TABLE only_one (id INTEGER PRIMARY KEY);")
+        conn.commit()
+    finally:
+        conn.close()
+    incomplete_hash_before = _sha256_file(incomplete_db)
+
+    base_env = os.environ.copy()
+    base_env.update(
+        {
+            "ENVIRONMENT": "production",
+            "JWT_SECRET_KEY": PROD_SECRET,
+            "BOOTSTRAP_ADMIN_PASSWORD": PROD_ADMIN_PWD,
+            "BOOTSTRAP_OPERATOR_PASSWORD": PROD_OP_PWD,
+            "ALLOW_INITIAL_DB_BOOTSTRAP": bootstrap_flag,
+        }
+    )
+
+    res_corrupt = _run_bootstrap_cli(["--check-only"], env={**base_env, "DATABASE_PATH": str(corrupt_db)})
+    assert res_corrupt.returncode != 0
+    assert _sha256_file(corrupt_db) == corrupt_hash_before
+
+    res_incomplete = _run_bootstrap_cli(
+        ["--check-only"], env={**base_env, "DATABASE_PATH": str(incomplete_db)}
+    )
+    assert res_incomplete.returncode != 0
+    assert _sha256_file(incomplete_db) == incomplete_hash_before
+
+
+def test_check_only_healthy_db_succeeds_and_is_identical_for_bootstrap_true_and_false(
+    tmp_path, monkeypatch
+):
     target_db = tmp_path / "cli_disk" / "production_maintenance.db"
     target_db.parent.mkdir(parents=True, exist_ok=True)
+    _set_valid_prod_env(monkeypatch, target_db, bootstrap=True)
+
+    boot_status = prepare_database_for_startup()
+    assert boot_status["mode"] == "bootstrapped"
+    assert boot_status["user_count"] == 2
+    # Checkpoint WAL so main DB hash stays deterministic across read-only checks
+    conn = sqlite3.connect(str(target_db))
+    try:
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+    finally:
+        conn.close()
+    hash_before = _sha256_file(target_db)
 
     base_env = os.environ.copy()
     base_env.update(
@@ -166,67 +273,92 @@ def test_cli_check_only_subprocess_flow(tmp_path):
         }
     )
 
-    # 1. Missing DB + bootstrap=false must exit non-zero without leaking secrets
-    env_normal = {**base_env, "ALLOW_INITIAL_DB_BOOTSTRAP": "false"}
-    res_missing = subprocess.run(
-        [sys.executable, "-m", "src.storage.bootstrap", "--check-only"],
-        env=env_normal,
-        capture_output=True,
-        text=True,
-    )
-    assert res_missing.returncode != 0
-    assert not target_db.exists()
-    assert PROD_SECRET not in res_missing.stdout + res_missing.stderr
-    assert PROD_ADMIN_PWD not in res_missing.stdout + res_missing.stderr
+    for bootstrap_flag in ("false", "true"):
+        res = _run_bootstrap_cli(
+            ["--check-only"], env={**base_env, "ALLOW_INITIAL_DB_BOOTSTRAP": bootstrap_flag}
+        )
+        combined = res.stdout + res.stderr
+        assert res.returncode == 0
+        assert "mode=check_only" in combined
+        assert "port=10000" in combined
+        assert "workers=1" in combined
+        assert PROD_SECRET not in combined
+        assert PROD_ADMIN_PWD not in combined
+        assert _sha256_file(target_db) == hash_before
 
-    # 2. Explicit bootstrap=true provisions cleanly
-    env_boot = {**base_env, "ALLOW_INITIAL_DB_BOOTSTRAP": "true"}
-    res_boot = subprocess.run(
-        [sys.executable, "-m", "src.storage.bootstrap", "--check-only"],
-        env=env_boot,
-        capture_output=True,
-        text=True,
-    )
-    assert res_boot.returncode == 0
-    assert "mode=bootstrapped" in res_boot.stderr + res_boot.stdout
-    assert "port=10000" in res_boot.stderr + res_boot.stdout
-    assert "workers=1" in res_boot.stderr + res_boot.stdout
-    assert target_db.exists()
-    assert PROD_SECRET not in res_boot.stdout + res_boot.stderr
-    assert PROD_ADMIN_PWD not in res_boot.stdout + res_boot.stderr
-
-    # 3. Bootstrap on existing DB refuses overwrite cleanly
-    res_dup = subprocess.run(
-        [sys.executable, "-m", "src.storage.bootstrap", "--check-only"],
-        env=env_boot,
-        capture_output=True,
-        text=True,
-    )
-    assert res_dup.returncode != 0
-
-    # 4. Normal mode with bootstrap=false succeeds on provisioned DB
-    res_ok = subprocess.run(
-        [sys.executable, "-m", "src.storage.bootstrap", "--check-only"],
-        env=env_normal,
-        capture_output=True,
-        text=True,
-    )
-    assert res_ok.returncode == 0
-    assert "mode=verified_production" in res_ok.stderr + res_ok.stdout
+    # Direct Python API check_only=True must also stay strictly read-only even if DB missing
+    missing_db = tmp_path / "cli_disk" / "missing_direct.db"
+    _set_valid_prod_env(monkeypatch, missing_db, bootstrap=True)
+    with pytest.raises(FileNotFoundError):
+        prepare_database_for_startup(check_only=True)
+    assert not missing_db.exists()
+    assert bootstrap_main(["--check-only"]) == 1
+    assert not missing_db.exists()
 
 
-def test_dockerfile_and_dockerignore_render_invariants():
+def test_readiness_probe_unauthenticated_healthy_and_503_failure_modes(tmp_path, monkeypatch):
+    client = TestClient(app)
+    healthy_db = tmp_path / "ready_disk" / "production_maintenance.db"
+    healthy_db.parent.mkdir(parents=True, exist_ok=True)
+    _set_valid_prod_env(monkeypatch, healthy_db, bootstrap=True)
+
+    try:
+        prepare_database_for_startup()
+        monkeypatch.setenv("ALLOW_INITIAL_DB_BOOTSTRAP", "false")
+        reset_db_engine()
+
+        # 1. Unauthenticated healthy readiness returns HTTP 200
+        resp_ok = client.get("/api/v2/health/ready")
+        assert resp_ok.status_code == 200
+        body_ok = resp_ok.json()
+        assert body_ok["status"] == "ready"
+        assert body_ok["ready"] is True
+        assert body_ok["checks"]["database"].startswith("HEALTHY")
+        assert body_ok["checks"]["model_registry"].startswith("HEALTHY")
+
+        # 2. Missing DB in production returns HTTP 503 and does NOT create DB
+        missing_db = tmp_path / "ready_disk" / "absent.db"
+        monkeypatch.setenv("DATABASE_PATH", str(missing_db))
+        reset_db_engine()
+        resp_missing = client.get("/api/v2/health/ready")
+        assert resp_missing.status_code == 503
+        body_missing = resp_missing.json()
+        assert body_missing["status"] == "not_ready"
+        assert body_missing["ready"] is False
+        assert body_missing["checks"]["database"].startswith("UNHEALTHY")
+        assert not missing_db.exists()
+
+        # 3. Model registry failure returns HTTP 503 even when DB is healthy
+        monkeypatch.setenv("DATABASE_PATH", str(healthy_db))
+        reset_db_engine()
+
+        class _EmptyRegistry:
+            def list_models(self):
+                return []
+
+        monkeypatch.setattr(metrics_mod, "get_model_registry", lambda: _EmptyRegistry())
+        resp_no_models = client.get("/api/v2/health/ready")
+        assert resp_no_models.status_code == 503
+        body_no_models = resp_no_models.json()
+        assert body_no_models["status"] == "not_ready"
+        assert body_no_models["ready"] is False
+        assert body_no_models["checks"]["model_registry"] == "UNHEALTHY: Model registry unavailable"
+    finally:
+        reset_db_engine()
+
+
+def test_dockerfile_dockerignore_and_render_docs_invariants():
     dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
     dockerignore = Path(".dockerignore").read_text(encoding="utf-8")
+    render_doc = Path("docs/deployment/render.md").read_text(encoding="utf-8")
 
     assert "USER 10001:10001" in dockerfile
     assert "VOLUME [\"/app/data\"]" in dockerfile
     assert "DATABASE_PATH=/app/data/production_maintenance.db" in dockerfile
     assert "ENABLE_CWRU_RESEARCH_INFERENCE=false" in dockerfile
     assert "ALLOW_INITIAL_DB_BOOTSTRAP=false" in dockerfile
-    assert "/health" in dockerfile
-    assert "/api/v2/health/ready" not in dockerfile
-    assert "${PORT:-8000}" in dockerfile
+    assert 'http://127.0.0.1:${PORT:-8000}/api/v2/health/ready' in dockerfile
+    assert ':${PORT:-8000}/health"' not in dockerfile
     assert "src.storage.bootstrap" in dockerfile
 
     bootstrap_src = Path("src/storage/bootstrap.py").read_text(encoding="utf-8")
@@ -234,6 +366,9 @@ def test_dockerfile_and_dockerignore_render_invariants():
     assert '"1"' in bootstrap_src
     assert '"--host"' in bootstrap_src
     assert '"0.0.0.0"' in bootstrap_src
+
+    assert "/api/v2/health/ready" in render_doc
+    assert "Manual Shell Provisioning Alternative" not in render_doc
 
     for required_exclude in (".git/", ".venv/", "frontend/", "data/*.db", "tests/", ".env.*"):
         assert required_exclude in dockerignore
