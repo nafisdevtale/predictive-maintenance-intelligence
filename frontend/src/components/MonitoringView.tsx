@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
   SimulatorStepResult,
   fetchAssetTelemetry,
@@ -49,6 +50,8 @@ export function MonitoringView({
   activeTrack = "ai4i",
   onTrackChange,
 }: MonitoringViewProps) {
+  const { hasRole } = useAuth();
+  const canOperate = hasRole("OPERATOR");
   const hasReadings = sessionReadings.length > 0;
 
   // Live Telemetry Stream State
@@ -269,8 +272,9 @@ export function MonitoringView({
               <button
                 type="button"
                 onClick={handleTriggerSim}
-                disabled={liveLoading}
-                className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition shadow-xs disabled:opacity-50"
+                disabled={liveLoading || !canOperate}
+                title={!canOperate ? "Requires OPERATOR role or higher" : "Trigger ingestion step"}
+                className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {liveLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                 <span>Trigger Ingestion Step</span>
