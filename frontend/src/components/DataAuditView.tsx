@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   SimulatorStepResult,
@@ -57,7 +57,7 @@ export function DataAuditView({
   const canViewAuditTrail = hasRole("ADMIN");
   const [loadingRegistries, setLoadingRegistries] = useState<boolean>(false);
 
-  const loadRegistryData = async () => {
+  const loadRegistryData = useCallback(async () => {
     setLoadingRegistries(true);
     try {
       const [dRes, mRes, sRes, aRes] = await Promise.all([
@@ -77,11 +77,11 @@ export function DataAuditView({
     } finally {
       setLoadingRegistries(false);
     }
-  };
+  }, [canViewAuditTrail]);
 
   useEffect(() => {
-    loadRegistryData();
-  }, []);
+    void loadRegistryData();
+  }, [loadRegistryData]);
 
   const handleExportCSV = () => {
     if (sessionReadings.length === 0) return;
