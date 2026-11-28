@@ -11,6 +11,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from fastapi import Depends, Header, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from src.config import is_cwru_research_enabled
 from src.security.auth import UserRole, is_role_sufficient, verify_access_token
 from src.storage.db import AuditRepository
 
@@ -70,6 +71,21 @@ def require_role(min_role: UserRole) -> Callable:
         return current_user
 
     return role_checker
+
+
+def require_cwru_research_enabled() -> None:
+    """
+    FastAPI dependency enforcing system-wide CWRU research inference gating.
+    Rejects requests with HTTP 403 Forbidden unless ENABLE_CWRU_RESEARCH_INFERENCE is explicitly enabled.
+    """
+    if not is_cwru_research_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "CWRU research inference is disabled by configuration (ENABLE_CWRU_RESEARCH_INFERENCE=false). "
+                "Research benchmark models require explicit activation for local testing."
+            ),
+        )
 
 
 # -------------------------------------------------------------
