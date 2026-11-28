@@ -1082,3 +1082,146 @@ def test_metrics_discloses_per_instance_scope_distinct_from_durable_records(monk
     assert body["system"]["rate_limit_scope"] == "per_instance_in_memory"
     assert "durable_entities" in body["telemetry"]
     assert "transient_instance_state" in body["telemetry"]
+
+
+# ---------------------------------------------------------------------------
+# 8. Stage 5B.3.6A.2 — Vercel Production Runtime Detection & Safe Diagnostics
+# ---------------------------------------------------------------------------
+
+@pytest.mark.anyio
+async def test_vercel_env_production_without_environment_fails_closed_no_sqlite_probe(tmp_path, monkeypatch):
+    from src.storage.db import (
+        get_safe_startup_diagnostics,
+        is_production_environment,
+        is_vercel_production_environment,
+    )
+
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.delenv("IS_PRODUCTION", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
+    decoy_sqlite = tmp_path / "never_touch_vercel.db"
+    monkeypatch.setenv("DATABASE_PATH", str(decoy_sqlite))
+    reset_db_engine()
+
+    assert is_vercel_production_environment() is True
+    assert is_production_environment() is True
+
+    diag = get_safe_startup_diagnostics()
+    assert diag == {
+        "vercel_production_detected": True,
+        "environment_present": False,
+        "vercel_env_present": True,
+        "vercel_env": "production",
+        "database_url_present": False,
+        "selected_backend": "none (fail-closed)",
+    }
+
+    def _forbid_fs(*args, **kwargs):
+        raise AssertionError("Vercel production must never attempt SQLite open or filesystem write probe")
+
+    monkeypatch.setattr(db_mod, "verify_volume_permissions", _forbid_fs)
+    monkeypatch.setattr(sqlite3, "connect", _forbid_fs)
+
+    with pytest.raises(DatabaseConfigurationError, match="DATABASE_URL is missing"):
+        get_db_engine(auto_init=True)
+
+    with pytest.raises(DatabaseConfigurationError, match="DATABASE_URL is missing"):
+        async with lifespan(app):
+            pass
+
+    assert not decoy_sqlite.exists()
+
+
+@pytest.mark.anyio
+async def test_vercel_env_production_with_valid_postgres_url_selects_postgres_and_logs_safely(monkeypatch, caplog):
+    from src.storage.db import get_safe_startup_diagnostics
+
+    server = _FakePostgresServer()
+    monkeypatch.setattr(db_mod.psycopg, "connect", server.connect)
+
+    # Bootstrap schema first
+    apply_postgres_migrations(DatabaseEngine(database_url=FAKE_NEON_URL))
+    reset_db_engine()
+
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.delenv("IS_PRODUCTION", raising=False)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("DATABASE_URL", FAKE_NEON_URL)
+    monkeypatch.setenv("JWT_SECRET_KEY", TEST_JWT_SECRET)
+
+    def _forbid_fs(*args, **kwargs):
+        raise AssertionError("Vercel production must never attempt SQLite open or filesystem write probe")
+
+    monkeypatch.setattr(db_mod, "verify_volume_permissions", _forbid_fs)
+    monkeypatch.setattr(sqlite3, "connect", _forbid_fs)
+
+    diag = get_safe_startup_diagnostics()
+    assert diag == {
+        "vercel_production_detected": True,
+        "environment_present": False,
+        "vercel_env_present": True,
+        "vercel_env": "production",
+        "database_url_present": True,
+        "selected_backend": "postgresql",
+    }
+
+    caplog.set_level(logging.INFO)
+    async with lifespan(app):
+        engine = get_db_engine()
+        assert engine.backend == "postgresql"
+        assert engine.db_path is None
+
+    assert "vercel_production_detected=True" in caplog.text
+    assert "vercel_env=production" in caplog.text
+    assert "database_url_present=True" in caplog.text
+    assert "selected_backend=postgresql" in caplog.text
+    assert "super_secret_pw_123" not in caplog.text
+    assert FAKE_NEON_URL not in caplog.text
+    assert TEST_JWT_SECRET not in caplog.text
+
+
+def test_vercel_env_production_disables_api_docs_when_environment_unset(monkeypatch):
+    import importlib
+    import app as app_mod
+
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.delenv("IS_PRODUCTION", raising=False)
+    monkeypatch.setenv("VERCEL_ENV", "production")
+
+    try:
+        importlib.reload(app_mod)
+        client = TestClient(app_mod.app)
+        assert client.get("/docs").status_code == 404
+        assert client.get("/redoc").status_code == 404
+        assert client.get("/openapi.json").status_code == 404
+    finally:
+        monkeypatch.delenv("VERCEL_ENV", raising=False)
+        importlib.reload(app_mod)
+
+
+def test_non_production_local_sqlite_behavior_unaffected_by_vercel_detection(tmp_path, monkeypatch):
+    from src.storage.db import get_safe_startup_diagnostics, is_production_environment, is_vercel_production_environment
+
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    monkeypatch.delenv("IS_PRODUCTION", raising=False)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    local_db = tmp_path / "local_sqlite_check.db"
+    monkeypatch.setenv("DATABASE_PATH", str(local_db))
+    reset_db_engine()
+
+    assert is_vercel_production_environment() is False
+    assert is_production_environment() is False
+
+    diag = get_safe_startup_diagnostics()
+    assert diag["vercel_production_detected"] is False
+    assert diag["vercel_env_present"] is False
+    assert diag["vercel_env"] is None
+    assert diag["database_url_present"] is False
+    assert diag["selected_backend"] == "sqlite"
+
+    engine = get_db_engine()
+    assert engine.backend == "sqlite"
+    assert local_db.exists()
