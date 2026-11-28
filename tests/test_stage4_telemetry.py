@@ -222,3 +222,154 @@ def test_api_telemetry_simulation_step(client):
     data = sim_res.json()
     assert data["status"] == "success"
     assert "simulation_result" in data
+
+
+# -------------------------------------------------------------
+# 6. Stage 5B.3.2: Data Quality Summary Contract & Metrics Parity (F-03)
+# -------------------------------------------------------------
+
+def test_data_quality_summary_contracts_and_status_transitions():
+    """F-03: Validates HEALTHY -> WARNING -> DEGRADED transitions and cumulative event counting."""
+    tracker = DataQualityTracker()
+
+    # Initial healthy state
+    s0 = tracker.get_summary()
+    assert s0["status"] == "HEALTHY"
+    assert s0["total_quality_events"] == 0
+
+    # Normal batch -> remains HEALTHY
+    b1 = TelemetryBatch(
+        batch_id="dq_b1",
+        sensor_id="s1",
+        asset_id="a1",
+        sequence_number=1,
+        sample_rate_hz=1000.0,
+        sample_count=2,
+        samples=[0.1, -0.1],
+        measurement_unit="g",
+    )
+    ok, ev = tracker.validate_batch(b1)
+    assert ok is True and ev is None
+    s1 = tracker.get_summary()
+    assert s1["status"] == "HEALTHY"
+    assert s1["received_batches"] == 1
+    assert s1["accepted_batches"] == 1
+    assert s1["total_quality_events"] == 0
+
+    # Duplicate batch -> WARNING, 1 total event (not double counted)
+    ok_dup, _ = tracker.validate_batch(b1)
+    assert ok_dup is False
+    s2 = tracker.get_summary()
+    assert s2["status"] == "WARNING"
+    assert s2["duplicate_batches"] == 1
+    assert s2["total_quality_events"] == 1
+
+    # Sequence gap (1 -> 4, missing 2 & 3) -> sequence_gaps += 2, total_quality_events += 1
+    b4 = TelemetryBatch(
+        batch_id="dq_b4",
+        sensor_id="s1",
+        asset_id="a1",
+        sequence_number=4,
+        sample_rate_hz=1000.0,
+        sample_count=2,
+        samples=[0.2, -0.2],
+        measurement_unit="g",
+    )
+    ok_gap, _ = tracker.validate_batch(b4)
+    assert ok_gap is True
+    s3 = tracker.get_summary()
+    assert s3["sequence_gaps"] == 2
+    assert s3["total_quality_events"] == 2
+
+    # Out-of-order batch (seq 2 < expected 5) -> out_of_order_batches == 1, total_quality_events == 3
+    b2_late = TelemetryBatch(
+        batch_id="dq_b2_late",
+        sensor_id="s1",
+        asset_id="a1",
+        sequence_number=2,
+        sample_rate_hz=1000.0,
+        sample_count=2,
+        samples=[0.15, -0.15],
+        measurement_unit="g",
+    )
+    ok_ooo, _ = tracker.validate_batch(b2_late)
+    assert ok_ooo is True
+    s4 = tracker.get_summary()
+    assert s4["out_of_order_batches"] == 1
+    assert s4["total_quality_events"] == 3
+    assert s4["status"] == "WARNING"
+
+    # Non-finite rejected batch -> DEGRADED, rejected_batches == 1, total_quality_events == 4
+    b_nan = TelemetryBatch.model_construct(
+        batch_id="dq_b_nan",
+        asset_id="a1",
+        sensor_id="s1",
+        sequence_number=5,
+        captured_at="2026-01-01T00:00:00Z",
+        received_at="2026-01-01T00:00:00Z",
+        sample_rate_hz=1000.0,
+        measurement_unit="g",
+        source_type="LIVE",
+        sample_count=2,
+        samples=[float("nan"), 0.1],
+        schema_version="1.0.0",
+    )
+    ok_nan, _ = tracker.validate_batch(b_nan)
+    assert ok_nan is False
+    s5 = tracker.get_summary()
+    assert s5["rejected_batches"] == 1
+    assert s5["total_quality_events"] == 4
+    assert s5["status"] == "DEGRADED"
+
+
+def test_data_quality_truncation_preserves_cumulative_counts():
+    """F-03: Bounded recent_quality_events history must never truncate cumulative total_quality_events."""
+    tracker = DataQualityTracker(max_recent_events=5)
+    seed = TelemetryBatch(
+        batch_id="trunc_seed",
+        sensor_id="s1",
+        asset_id="a1",
+        sequence_number=1,
+        sample_rate_hz=1000.0,
+        sample_count=2,
+        samples=[0.1, 0.2],
+        measurement_unit="g",
+    )
+    tracker.validate_batch(seed)
+
+    # Emit 25 duplicate quality events
+    for _ in range(25):
+        tracker.validate_batch(seed)
+
+    summary = tracker.get_summary()
+    assert len(tracker.quality_events) == 5
+    assert len(summary["recent_quality_events"]) == 5
+    assert summary["duplicate_batches"] == 25
+    assert summary["total_quality_events"] == 25
+    assert summary["status"] == "WARNING"
+
+
+def test_pipeline_health_and_metrics_agree_with_quality_tracker(client):
+    """F-03: /api/v2/metrics total_quality_anomalies matches authoritative DataQualityTracker count."""
+    dup_batch = {
+        "batch_id": "metrics_sync_dup_001",
+        "sensor_id": "ACCEL-PUMP-01-DE",
+        "asset_id": "PUMP-01",
+        "sequence_number": 999,
+        "sample_rate_hz": 1000.0,
+        "sample_count": 10,
+        "measurement_unit": "g",
+        "samples": [0.1] * 10,
+    }
+    client.post("/api/v2/telemetry/vibration/batches", json=dup_batch)
+    client.post("/api/v2/telemetry/vibration/batches", json=dup_batch)  # Duplicate triggers event
+
+    t_health = client.get("/api/v2/telemetry/health").json()
+    m_res = client.get("/api/v2/metrics").json()
+    latest = client.get("/api/v2/telemetry/assets/PUMP-01/latest").json()
+
+    expected_total = t_health["data_quality"]["total_quality_events"]
+    assert expected_total >= 1
+    assert latest["data_quality"]["total_quality_events"] == expected_total
+    assert latest["data_quality"]["status"] in ("WARNING", "DEGRADED")
+    assert m_res["telemetry"]["total_quality_anomalies"] == expected_total
