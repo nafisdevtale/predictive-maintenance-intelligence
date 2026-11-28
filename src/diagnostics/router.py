@@ -15,8 +15,9 @@ from src.diagnostics.models import (
 )
 from src.diagnostics.service import get_diagnostic_service
 from src.diagnostics.explainability import explain_ai4i_prediction, explain_cwru_prediction
+from src.schemas import SensorInputSchema
 from src.security.auth import UserRole
-from src.security.middleware import require_role
+from src.security.middleware import require_cwru_research_enabled, require_role
 from src.storage.db import AuditRepository
 
 diagnostics_router = APIRouter(prefix="/api/v2/diagnostics", tags=["Predictive Diagnostics"])
@@ -135,15 +136,16 @@ def resolve_alert(
 
 @diagnostics_router.post("/explain/ai4i", response_model=ModelExplanationResult)
 def explain_ai4i(
-    payload: Dict[str, Any],
+    payload: SensorInputSchema,
     current_user: Dict[str, Any] = Depends(require_role(UserRole.OPERATOR)),
 ):
     """
     Computes exact additive Saabas decision-tree path probability decomposition for an AI4I process reading.
+    Validates inputs against SensorInputSchema (domain ranges, finite values, temperature plausibility).
     Requires OPERATOR or higher.
     """
     try:
-        return explain_ai4i_prediction(payload)
+        return explain_ai4i_prediction(payload.to_reading_dict())
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Explainability failure: {str(e)}")
 
@@ -153,9 +155,11 @@ def explain_cwru(
     payload: Dict[str, float],
     model_id: str = Query("cwru_bearing_fault_4class_rf_v1"),
     current_user: Dict[str, Any] = Depends(require_role(UserRole.OPERATOR)),
+    _cwru_gate: None = Depends(require_cwru_research_enabled),
 ):
     """
     Computes local tree feature attributions for a CWRU 16-feature input vector.
+    Enforces ENABLE_CWRU_RESEARCH_INFERENCE gating before loading or executing CWRU models.
     Discloses uncalibrated probability and research benchmark status.
     Requires OPERATOR or higher.
     """
