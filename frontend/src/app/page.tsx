@@ -207,6 +207,70 @@ export default function Home() {
   const currentNav = navItems.find((n) => n.id === activeTab) || navItems[0];
   const cwruResearchGated = v2Config?.research_gating.cwru_research_enabled === false;
 
+  if (isHydrating) {
+    return (
+      <div
+        className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6 text-slate-200"
+        data-testid="auth-hydrating"
+      >
+        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-8 max-w-sm w-full text-center space-y-3 shadow-2xl">
+          <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mx-auto" />
+          <h1 className="text-sm font-bold text-white uppercase tracking-wide">
+            Verifying Session
+          </h1>
+          <p className="text-xs text-slate-400">
+            Checking active operator credentials with the backend service...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (sessionError) {
+    return (
+      <div
+        className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6"
+        data-testid="auth-session-error"
+      >
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex-shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-sm font-bold text-slate-900">
+                Session Verification Unavailable
+              </h1>
+              <p className="text-xs text-slate-600 mt-1">{sessionError}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => void retryHydration()}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry Verification</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginModal />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row font-sans text-slate-900">
       {/* Sidebar for Desktop */}
@@ -454,6 +518,8 @@ export default function Home() {
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-indigo-600" : ""}`} />
             </button>
+
+            <UserNav />
           </div>
         </header>
 
