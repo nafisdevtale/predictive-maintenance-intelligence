@@ -6,6 +6,7 @@ Exposes Kubernetes-compliant liveness/readiness probes and runtime telemetry met
 from datetime import datetime, timezone
 import logging
 import os
+import re
 import sqlite3
 import time
 from typing import Any, Dict
@@ -133,7 +134,7 @@ def readiness_probe(response: Response) -> Dict[str, Any]:
         logger.error("Readiness database check failed - storage permission error: %s", e)
         checks["database"] = "UNHEALTHY: Database storage inaccessible"
     except Exception as e:
-        safe_msg = str(e)
+        safe_msg = re.sub(r"(postgres(?:ql)?://)[^@\s]+@", r"\1***@", str(e))
         raw_url = get_database_url()
         if raw_url:
             safe_msg = safe_msg.replace(raw_url, redact_database_url(raw_url))
