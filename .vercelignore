@@ -1,5 +1,5 @@
 # Vercel Deployment Bundle Ignore Rules (Backend Project)
-# Excludes the frontend, tests, raw datasets, figures, and caches from serverless bundle
+# Excludes the frontend, tests, raw/local datasets, local SQLite DBs, figures, and caches from serverless bundle
 
 frontend/
 .venv/
@@ -7,6 +7,10 @@ venv/
 tests/
 data/*.csv
 data/*.zip
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
 outputs/figures/
 __pycache__/
 *.pyc
@@ -14,4 +18,5 @@ __pycache__/
 .pytest_cache/
 .git/
 .github/
+.env*
 .DS_Store
