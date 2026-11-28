@@ -146,8 +146,13 @@ def _install_fail_fast_safeguards() -> None:
 
     @functools.wraps(orig_engine_init)
     def guarded_engine_init(self, db_path=None, *args, **kwargs):
-        effective = Path(db_path) if db_path else db_mod.get_database_path()
-        assert_not_production_db(effective, source="DatabaseEngine.__init__")
+        using_pg = bool(kwargs.get("database_url")) or (
+            db_path is None
+            and (db_mod.get_database_url() is not None or db_mod.is_production_environment())
+        )
+        if not using_pg:
+            effective = Path(db_path) if db_path else db_mod.get_database_path()
+            assert_not_production_db(effective, source="DatabaseEngine.__init__")
         orig_engine_init(self, db_path=db_path, *args, **kwargs)
         assert_not_production_db(self.db_path, source="DatabaseEngine.__init__(resolved)")
 
@@ -185,8 +190,9 @@ def pytest_configure(config) -> None:
         _SESSION_TEMP_DIR = tempfile.TemporaryDirectory(prefix="pmi_pytest_db_")
         _DEFAULT_SESSION_DB = (Path(_SESSION_TEMP_DIR.name) / "pytest_session_default.db").resolve()
 
-    # Always force DATABASE_PATH away from data/production_maintenance.db before src.* imports.
+    # Always force DATABASE_PATH away from data/production_maintenance.db and clear DATABASE_URL before src.* imports.
     os.environ["DATABASE_PATH"] = str(_DEFAULT_SESSION_DB)
+    os.environ.pop("DATABASE_URL", None)
 
     from src.security.auth import reset_auth_service
     from src.storage import db as db_mod
@@ -239,12 +245,14 @@ def _isolate_database_state_per_test():
                 os.environ["DATABASE_PATH"] = str(_DEFAULT_SESSION_DB)
                 raise
 
+    os.environ.pop("DATABASE_URL", None)
     _restore_default_if_needed()
     reset_db_engine()
     reset_auth_service()
     try:
         yield
     finally:
+        os.environ.pop("DATABASE_URL", None)
         if _DEFAULT_SESSION_DB is not None:
             current = os.environ.get("DATABASE_PATH")
             if not current:
