@@ -17,7 +17,7 @@
 | Disk mount path | `/app/data` |
 | Instances | 1 (strictly single-instance; no autoscaling) |
 | Uvicorn workers | 1 (`--workers 1`, enforced by container entrypoint) |
-| Health check path | `/health` |
+| Health check path | `/api/v2/health/ready` |
 | Database path | `/app/data/production_maintenance.db` |
 | Runtime container user | Non-root `appuser` (`UID 10001` / `GID 10001`) |
 
@@ -40,7 +40,7 @@ Configure these in **Render Dashboard -> Environment**. All secrets must be ente
 | `BOOTSTRAP_ADMIN_PASSWORD` | **Secret** (>= 15 chars, NIST SP 800-63B-4, non-blocklisted) | Required; used only when seeding initial `admin` account |
 | `BOOTSTRAP_OPERATOR_PASSWORD` | **Secret** (>= 15 chars, NIST SP 800-63B-4, non-blocklisted) | Required; used only when seeding initial `operator` account |
 | `ENABLE_CWRU_RESEARCH_INFERENCE` | `false` | Keeps research-only CWRU inference gated by default |
-| `PORT` | Render-assigned or `8000` (e.g. `10000`) | Container binds `0.0.0.0:${PORT}` and probes `/health` on the same port |
+| `PORT` | Render-assigned or `8000` (e.g. `10000`) | Container binds `0.0.0.0:${PORT}` and probes `/api/v2/health/ready` on the same port |
 | `ALLOW_INITIAL_DB_BOOTSTRAP` | `false` (normal operation) | Set to `true` **only** for first-time empty-disk provisioning (Section 4) |
 
 ---
@@ -56,27 +56,23 @@ Configure these in **Render Dashboard -> Environment**. All secrets must be ente
 
 ## 4. First-Time Production Database Provisioning (Same Service Instance)
 
-Normal production startup uses `auto_init=False, require_existing=True` and aborts if `/app/data/production_maintenance.db` does not exist. Because Render pre-deploy commands cannot reach `/app/data`, perform initial provisioning on the live service instance using `ALLOW_INITIAL_DB_BOOTSTRAP`:
+Normal production startup uses `auto_init=False, require_existing=True` and aborts if `/app/data/production_maintenance.db` does not exist. Because Render Pre-Deploy Commands and One-Off Jobs cannot reach `/app/data` (and interactive Render Shell is unavailable if a failing service cannot start), perform initial provisioning directly on the live service instance using `ALLOW_INITIAL_DB_BOOTSTRAP`:
 
-### Step 1 — Initial Bootstrap Deploy (Empty `/app/data` Disk Only)
-1. Attach the 5 GB Render Persistent Disk mounted at `/app/data`.
-2. Configure all required production environment variables and secrets (Section 2).
-3. Temporarily set **`ALLOW_INITIAL_DB_BOOTSTRAP=true`**.
-4. Deploy the service. The entrypoint (`python -m src.storage.bootstrap`) will:
+1. **Provision Persistent Disk:** Attach the 5 GB Render Persistent Disk mounted at `/app/data`.
+2. **Enable One-Time Bootstrap:** Configure all required production environment variables and secrets (Section 2), and set **`ALLOW_INITIAL_DB_BOOTSTRAP=true`** **only** for the first initialization of an empty disk.
+3. **Start Service & Verify Readiness:** Start/deploy the service. The container entrypoint (`python -m src.storage.bootstrap`) will:
    - Probe write access on `/app/data` as UID `10001`.
-   - Refuse immediately with `FileExistsError` if `/app/data/production_maintenance.db` already exists (never overwrites existing data).
+   - **Refuse immediately to overwrite an existing database:** if `/app/data/production_maintenance.db` already exists, startup raises `FileExistsError` and exits non-zero rather than modifying or truncating existing data.
    - Validate production `JWT_SECRET_KEY` and bootstrap passwords.
    - Invoke `init_production_database()` to create all 10 SQLite tables in WAL mode and verify `PRAGMA quick_check`.
    - Seed the initial `admin` and `operator` accounts.
    - Exec `uvicorn app:app --host 0.0.0.0 --port ${PORT} --workers 1`.
+   Verify startup logs show `mode=bootstrapped` (`tables=10`, `users=2`) and `GET /api/v2/health/ready` returns HTTP `200 OK` (`"status": "ready"`).
+4. **Disable Bootstrap Flag:** Immediately change **`ALLOW_INITIAL_DB_BOOTSTRAP=false`** (or unset it) in **Render Dashboard -> Environment**.
+5. **Restart & Verify Normal Production Startup:** Restart/redeploy the service and verify startup logs show `mode=verified_production` with `tables=10` and `GET /api/v2/health/ready` returns HTTP `200 OK`.
 
-### Step 2 — Lock Down to Normal Fail-Closed Production Mode
-1. As soon as `/health` reports `200 OK` (`{"status": "healthy"}`), change **`ALLOW_INITIAL_DB_BOOTSTRAP=false`** (or delete the variable).
-2. Allow Render to restart/redeploy the service.
-3. Confirm startup logs show `mode=verified_production` with `tables=10` and `/health` returns `200 OK`.
-
-### Manual Shell Provisioning Alternative (Interactive)
-If preferred with `ALLOW_INITIAL_DB_BOOTSTRAP=false`: if `/app/data` is writable by UID `10001`, open the live service Render Shell (`python -c "from src.storage.bootstrap import prepare_database_for_startup; print(prepare_database_for_startup(allow_initial_bootstrap=True))"`), then trigger a restart.
+> [!NOTE]
+> Running `python -m src.storage.bootstrap --check-only` performs strictly **read-only** validation of the existing database (`mode=check_only`). It never creates, initializes, migrates, seeds, or modifies a database—even if `ALLOW_INITIAL_DB_BOOTSTRAP=true`.
 
 ---
 
@@ -87,8 +83,7 @@ If preferred with `ALLOW_INITIAL_DB_BOOTSTRAP=false`: if `/app/data` is writable
 3. Trigger **Manual Deploy / Restart Service** in Render (with `ALLOW_INITIAL_DB_BOOTSTRAP=false`).
 4. Verify:
    - Service boots cleanly in `verified_production` mode (fails closed if DB missing).
-   - `GET /health` returns HTTP `200` (`"status": "healthy"`, `"model_ready": true`).
-   - `GET /api/v2/health/ready` returns HTTP `200` (`10 tables verified`).
+   - `GET /api/v2/health/ready` returns HTTP `200` (`"status": "ready"`, `10 tables verified`, model registry and telemetry pipeline healthy; returns HTTP `503` if critical checks fail).
    - Previously created user / audit / telemetry state remains intact across the restart.
 
 ---
