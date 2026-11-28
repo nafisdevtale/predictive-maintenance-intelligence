@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
   MetricsResponse,
   StatisticsResponse,
@@ -8,6 +9,8 @@ import {
   fetchRULTrajectory,
   RULPredictionResult,
   DegradationTrajectoryPoint,
+  formatApiError,
+  isUnauthorizedError,
 } from "@/lib/api";
 import {
   Cpu,
@@ -56,36 +59,90 @@ export function IntelligenceView({
   activeTrack = "ai4i",
   onTrackChange,
 }: IntelligenceViewProps) {
+  const { isAuthenticated, hasRole, handleApiError } = useAuth();
+  const canOperate = hasRole("OPERATOR");
+
   const [activeSection, setActiveSection] = useState<"models" | "statistics" | "rul">("models");
   const [selectedPartition, setSelectedPartition] = useState<"oof" | "test">("test");
   const [selectedCutoff, setSelectedCutoff] = useState<"optimal" | "default">("optimal");
 
-  // RUL Prognostics State (Stage 4C)
+  // RUL Prognostics State (Stage 4C) - trajectory (VIEWER) & prediction (OPERATOR) decoupled
   const [rulPrediction, setRulPrediction] = useState<RULPredictionResult | null>(null);
+  const [rulPredLoading, setRulPredLoading] = useState<boolean>(false);
+  const [rulPredError, setRulPredError] = useState<string | null>(null);
   const [rulTrajectory, setRulTrajectory] = useState<DegradationTrajectoryPoint[]>([]);
-  const [rulLoading, setRulLoading] = useState<boolean>(false);
+  const [rulTrajectoryLoading, setRulTrajectoryLoading] = useState<boolean>(false);
+  const [rulTrajectoryError, setRulTrajectoryError] = useState<string | null>(null);
 
-  const loadRulData = async () => {
+  const predInFlightRef = useRef<boolean>(false);
+  const trajInFlightRef = useRef<boolean>(false);
+
+  const loadRulTrajectory = useCallback(async () => {
+    if (!isAuthenticated || trajInFlightRef.current) return;
+    trajInFlightRef.current = true;
     try {
-      setRulLoading(true);
-      const [pred, trajRes] = await Promise.all([
-        predictRUL("PUMP-01"),
-        fetchRULTrajectory("PUMP-01", 700, 35),
-      ]);
-      setRulPrediction(pred);
-      setRulTrajectory(trajRes.trajectory);
-    } catch {
-      // Keep previous
+      setRulTrajectoryLoading(true);
+      setRulTrajectoryError(null);
+      const trajRes = await fetchRULTrajectory("PUMP-01", 700, 35);
+      setRulTrajectory(Array.isArray(trajRes.trajectory) ? trajRes.trajectory : []);
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setRulTrajectory([]);
+        setRulPrediction(null);
+        return;
+      }
+      setRulTrajectoryError(formatApiError(err, "Unable to fetch bearing degradation trajectory."));
     } finally {
-      setRulLoading(false);
+      setRulTrajectoryLoading(false);
+      trajInFlightRef.current = false;
     }
-  };
+  }, [handleApiError, isAuthenticated]);
+
+  const runRulPrediction = useCallback(async () => {
+    if (!isAuthenticated || !canOperate || predInFlightRef.current) return;
+    predInFlightRef.current = true;
+    try {
+      setRulPredLoading(true);
+      setRulPredError(null);
+      const pred = await predictRUL("PUMP-01");
+      setRulPrediction(pred);
+    } catch (err: unknown) {
+      handleApiError(err);
+      if (isUnauthorizedError(err)) {
+        setRulPrediction(null);
+        setRulTrajectory([]);
+        return;
+      }
+      setRulPredError(formatApiError(err, "Unable to run live RUL prediction."));
+    } finally {
+      setRulPredLoading(false);
+      predInFlightRef.current = false;
+    }
+  }, [canOperate, handleApiError, isAuthenticated]);
+
+  const handleRefreshRul = useCallback(() => {
+    void loadRulTrajectory();
+    if (canOperate) {
+      void runRulPrediction();
+    }
+  }, [canOperate, loadRulTrajectory, runRulPrediction]);
 
   useEffect(() => {
-    if (activeSection === "rul") {
-      loadRulData();
+    if (!isAuthenticated) {
+      setRulPrediction(null);
+      setRulTrajectory([]);
+      setRulPredError(null);
+      setRulTrajectoryError(null);
+      return;
     }
-  }, [activeSection]);
+    if (activeSection === "rul") {
+      void loadRulTrajectory();
+      if (canOperate) {
+        void runRulPrediction();
+      }
+    }
+  }, [activeSection, canOperate, isAuthenticated, loadRulTrajectory, runRulPrediction]);
 
   if (loading) {
     return (
@@ -346,11 +403,30 @@ export function IntelligenceView({
           ===================================================================== */}
           {activeSection === "rul" && (
             <div className="space-y-6">
+              {!canOperate && (
+                <div
+                  className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs flex items-center gap-2"
+                  data-testid="rul-role-notice"
+                >
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0 text-amber-600" />
+                  <span>
+                    Read-only trajectory mode: Executing new live RUL predictions requires OPERATOR role or higher.
+                  </span>
+                </div>
+              )}
+
+              {(rulTrajectoryError || rulPredError) && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs space-y-1" role="alert">
+                  {rulTrajectoryError && <div>Trajectory Error: {rulTrajectoryError}</div>}
+                  {rulPredError && <div>RUL Prediction Error: {rulPredError}</div>}
+                </div>
+              )}
+
               {/* RUL Prognostic KPI Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-1">
                   <span className="text-[10px] font-mono uppercase text-slate-400">Predicted RUL Point Estimate</span>
-                  <div className="text-2xl font-mono font-bold text-slate-900">
+                  <div className="text-2xl font-mono font-bold text-slate-900" data-testid="rul-predicted-hours">
                     {rulPrediction ? `${rulPrediction.predicted_rul_hours.toFixed(1)} hrs` : "-- hrs"}
                   </div>
                   <span className="text-[11px] text-slate-500">Remaining Operating Lifespan</span>
@@ -370,17 +446,20 @@ export function IntelligenceView({
                   <span className="text-[10px] font-mono uppercase text-slate-400">Degradation Stage</span>
                   <div className="mt-1">
                     <span
+                      data-testid="rul-degradation-stage"
                       className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase inline-block ${
-                        rulPrediction?.degradation_stage === "HEALTHY"
+                        !rulPrediction
+                          ? "bg-slate-100 text-slate-600"
+                          : rulPrediction.degradation_stage === "HEALTHY"
                           ? "bg-emerald-100 text-emerald-800"
-                          : rulPrediction?.degradation_stage === "STEADY_DEGRADATION"
+                          : rulPrediction.degradation_stage === "STEADY_DEGRADATION"
                           ? "bg-blue-100 text-blue-800"
-                          : rulPrediction?.degradation_stage === "ACCELERATED_WEAR"
+                          : rulPrediction.degradation_stage === "ACCELERATED_WEAR"
                           ? "bg-amber-100 text-amber-800"
                           : "bg-rose-100 text-rose-800"
                       }`}
                     >
-                      {rulPrediction?.degradation_stage || "HEALTHY"}
+                      {rulPrediction?.degradation_stage || "UNAVAILABLE"}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 pt-0.5">Physical Fatigue Wear State</p>
@@ -406,21 +485,40 @@ export function IntelligenceView({
                       Simulated run-to-failure degradation trajectory calibrated to Rexnord ZA-2115 parameters across 700 operating hours
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">
-                      Held-Out Test Bearing 4
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600" data-testid="rul-trajectory-count">
+                      Held-Out Test Bearing 4 ({rulTrajectory.length} pts)
                     </span>
                     <button
                       type="button"
-                      onClick={loadRulData}
-                      className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium transition"
+                      onClick={() => void runRulPrediction()}
+                      disabled={rulPredLoading || !canOperate}
+                      title={!canOperate ? "Requires OPERATOR role or higher" : "Run live RUL prediction"}
+                      className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Refresh Curve
+                      {rulPredLoading ? "Predicting..." : "Run RUL Prediction"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRefreshRul}
+                      disabled={rulTrajectoryLoading}
+                      className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium transition disabled:opacity-50"
+                    >
+                      {rulTrajectoryLoading ? "Refreshing..." : "Refresh Curve"}
                     </button>
                   </div>
                 </div>
 
-                <div className="h-64">
+                {rulTrajectoryLoading ? (
+                  <div className="h-64 flex items-center justify-center text-xs text-slate-500">
+                    Loading degradation trajectory...
+                  </div>
+                ) : rulTrajectory.length === 0 ? (
+                  <div className="h-64 flex items-center justify-center text-xs text-slate-400" data-testid="rul-trajectory-empty">
+                    No degradation trajectory points available.
+                  </div>
+                ) : (
+                <div className="h-64" data-testid="rul-trajectory-chart">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={rulTrajectory}>
                       <XAxis
@@ -469,6 +567,7 @@ export function IntelligenceView({
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
+                )}
               </div>
 
               {/* Provenance & Rigorous Evaluation Methodology */}
