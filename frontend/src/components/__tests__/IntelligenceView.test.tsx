@@ -251,6 +251,7 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
       </AuthProvider>
     );
 
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText(/delivering superior PR-AUC \(0\.869 vs 0\.466\)/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /F2-Optimal Threshold \(0\.31\)/i })).toBeInTheDocument();
     expect(screen.getByText("86.8%")).toBeInTheDocument();
@@ -356,6 +357,7 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
       </AuthProvider>
     );
 
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /F2-Optimal Threshold \(0\.00\)/i })).toBeInTheDocument();
     expect(screen.getByText(/delivering superior PR-AUC \(0\.000 vs 0\.000\)/i)).toBeInTheDocument();
     expect(screen.getByText("0.00")).toBeInTheDocument();
@@ -374,7 +376,114 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
     expect(screen.getByText("0.0%")).toBeInTheDocument();
   });
 
-  it("3. Handles missing, null, NaN, and malformed metric structures safely without crashing", async () => {
+  it("3. Missing model buckets produce a visible contract warning, withhold Production Choice, and preserve independent tabs", async () => {
+    global.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.endsWith("/api/v2/auth/me")) {
+        return jsonResponse({ status: "authenticated", user_id: "u1", username: "viewer", role: "VIEWER" });
+      }
+      return jsonResponse({});
+    });
+
+    const missingBucketsMetrics = {
+      ...REAL_SHAPE_METRICS,
+      out_of_fold_validation_results: {},
+      held_out_test_results: {
+        random_forest: REAL_SHAPE_METRICS.held_out_test_results.random_forest,
+      },
+    } as unknown as MetricsResponse;
+
+    render(
+      <AuthProvider>
+        <IntelligenceView metrics={missingBucketsMetrics} stats={REAL_SHAPE_STATS} loading={false} activeTrack="ai4i" />
+      </AuthProvider>
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/AI4I Evaluation Metrics Contract Incomplete or Malformed/i);
+    expect(screen.getByTestId("ai4i-comparison-unavailable")).toBeInTheDocument();
+    expect(screen.getByTestId("ai4i-production-choice-unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/Production Choice: Random Forest/i)).not.toBeInTheDocument();
+
+    // Independent statistics section still renders safely
+    fireEvent.click(screen.getByRole("button", { name: /Statistical Hypothesis Tests/i }));
+    expect(screen.getByText("Torque [Nm]")).toBeInTheDocument();
+    expect(screen.getByText("0.540")).toBeInTheDocument();
+  });
+
+  it("4. Missing canonical core metrics or legacy-only aliases produce a visible contract warning and reject legacy fallback", () => {
+    const legacyOnlyMetrics = {
+      ...REAL_SHAPE_METRICS,
+      held_out_test_results: {
+        ...REAL_SHAPE_METRICS.held_out_test_results,
+        random_forest: {
+          ...REAL_SHAPE_METRICS.held_out_test_results.random_forest,
+          training_selected_threshold: {
+            threshold: 0.31,
+            pr_auc: 0.8687,
+            roc_auc: 0.9684,
+            precision: 0.6556,
+            recall: 0.8676,
+            f1: 0.7468,
+            f2: 0.8149,
+          },
+        },
+      },
+    } as unknown as MetricsResponse;
+
+    render(
+      <AuthProvider>
+        <IntelligenceView metrics={legacyOnlyMetrics} stats={REAL_SHAPE_STATS} loading={false} activeTrack="ai4i" />
+      </AuthProvider>
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/AI4I Evaluation Metrics Contract Incomplete or Malformed/i);
+    expect(alert).toHaveTextContent(/average_precision_pr_auc is missing or non-finite/i);
+    expect(screen.queryByText(/Production Choice: Random Forest/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/0\.869/)).not.toBeInTheDocument();
+  });
+
+  it("5. Rejects null, NaN, Infinity, and non-numeric core metric values without substituting zeros or showing Production Choice", () => {
+    const invalidCoreMetrics = {
+      ...REAL_SHAPE_METRICS,
+      metadata: {
+        ...REAL_SHAPE_METRICS.metadata,
+        selected_threshold: Number.NaN,
+      },
+      held_out_test_results: {
+        ...REAL_SHAPE_METRICS.held_out_test_results,
+        random_forest: {
+          ...REAL_SHAPE_METRICS.held_out_test_results.random_forest,
+          training_selected_threshold: {
+            threshold: 0.31,
+            average_precision_pr_auc: "0.8687",
+            roc_auc: Number.POSITIVE_INFINITY,
+            precision: null,
+            recall: Number.NaN,
+            f1_score: 0.7468,
+            f2_score: undefined,
+          },
+        },
+      },
+    } as unknown as MetricsResponse;
+
+    render(
+      <AuthProvider>
+        <IntelligenceView metrics={invalidCoreMetrics} stats={REAL_SHAPE_STATS} loading={false} activeTrack="ai4i" />
+      </AuthProvider>
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/AI4I Evaluation Metrics Contract Incomplete or Malformed/i);
+    expect(screen.getByTestId("ai4i-production-choice-unavailable")).toBeInTheDocument();
+    expect(screen.queryByText(/Production Choice: Random Forest/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /F2-Optimal Threshold \(—\)/i })).toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(4);
+    expect(document.body.textContent).not.toContain("NaN");
+  });
+
+  it("6. Optional RUL and statistical placeholders render safely without triggering a false AI4I contract warning", async () => {
     window.sessionStorage.setItem(AUTH_STORAGE_KEY, "test_op_token");
     setAuthToken("test_op_token");
 
@@ -397,31 +506,11 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
       return jsonResponse({});
     });
 
-    const malformedMetrics = {
-      dataset_split: REAL_SHAPE_METRICS.dataset_split,
-      metadata: {
-        ...REAL_SHAPE_METRICS.metadata,
-        selected_threshold: Number.NaN,
-      },
-      out_of_fold_validation_results: {},
-      held_out_test_results: {
-        random_forest: {
-          training_selected_threshold: {
-            recall: undefined,
-            precision: null,
-            roc_auc: Number.POSITIVE_INFINITY,
-          },
-        },
-      },
-      feature_importance_rf: {},
-      feature_coefficients_lr: {},
-    } as unknown as MetricsResponse;
-
-    const malformedStats = {
+    const partialOptionalStats = {
       ...REAL_SHAPE_STATS,
       numeric_tests: [
         {
-          feature: "Malformed Sensor",
+          feature: "Optional Sensor",
           n_non_failure: 1,
           n_failure: 1,
           median_non_failure: undefined,
@@ -440,17 +529,15 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
 
     render(
       <AuthProvider>
-        <IntelligenceView metrics={malformedMetrics} stats={malformedStats} loading={false} activeTrack="ai4i" />
+        <IntelligenceView metrics={REAL_SHAPE_METRICS} stats={partialOptionalStats} loading={false} activeTrack="ai4i" />
       </AuthProvider>
     );
 
-    expect(screen.getByText(/delivering superior PR-AUC \(— vs —\)/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /F2-Optimal Threshold \(—\)/i })).toBeInTheDocument();
-    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(4);
-    expect(document.body.textContent).not.toContain("NaN");
+    expect(screen.queryByTestId("ai4i-metrics-contract-alert")).not.toBeInTheDocument();
+    expect(screen.getByText(/Production Choice: Random Forest/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Statistical Hypothesis Tests/i }));
-    expect(screen.getByText("Malformed Sensor")).toBeInTheDocument();
+    expect(screen.getByText("Optional Sensor")).toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(5);
 
     fireEvent.click(screen.getByRole("button", { name: /Remaining Useful Life/i }));
@@ -459,9 +546,10 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
     });
     expect(screen.getByTestId("rul-predicted-hours")).toHaveTextContent("-- hrs");
     expect(screen.getByText("--%")).toBeInTheDocument();
+    expect(screen.queryByTestId("ai4i-metrics-contract-alert")).not.toBeInTheDocument();
   });
 
-  it("4. Renders loading, unavailable, and CWRU tracks cleanly", () => {
+  it("7. Renders loading, unavailable, and CWRU tracks cleanly", () => {
     const { rerender } = render(
       <AuthProvider>
         <IntelligenceView metrics={null} stats={null} loading={true} activeTrack="ai4i" />
@@ -484,7 +572,7 @@ describe("IntelligenceView AI4I regression & safe numeric formatting", () => {
     expect(screen.getByText(/Recording-Disjoint 4-Class/i)).toBeInTheDocument();
   });
 
-  it("5. Selecting AI4I Machine Failure and opening Intelligence via Home renders cleanly with backend schema", async () => {
+  it("8. Selecting AI4I Machine Failure and opening Intelligence via Home renders cleanly with backend schema", async () => {
     window.sessionStorage.setItem(AUTH_STORAGE_KEY, "test_viewer_token");
     setAuthToken("test_viewer_token");
 
