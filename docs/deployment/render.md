@@ -37,11 +37,14 @@ Configure these in **Render Dashboard -> Environment**. All secrets must be ente
 | `ALLOWED_ORIGINS` | Exact Vercel production origin (e.g. `https://<your-app>.vercel.app`) | Comma-separated if needed; never `*` in production |
 | `ENABLE_PREVIEW_CORS` | `false` | Keep disabled in production |
 | `JWT_SECRET_KEY` | **Secret** (>= 32 high-entropy random chars) | Required; startup aborts if missing, short, or default |
-| `BOOTSTRAP_ADMIN_PASSWORD` | **Secret** (>= 15 chars, NIST SP 800-63B-4, non-blocklisted) | Required; used only when seeding initial `admin` account |
-| `BOOTSTRAP_OPERATOR_PASSWORD` | **Secret** (>= 15 chars, NIST SP 800-63B-4, non-blocklisted) | Required; used only when seeding initial `operator` account |
+| `BOOTSTRAP_ADMIN_PASSWORD` | **Secret** (>= 15 chars, NIST SP 800-63B-4, non-blocklisted) | **Required on every production startup**; seeds initial `admin` account when `users` is empty |
+| `BOOTSTRAP_OPERATOR_PASSWORD` | **Secret** (>= 15 chars, NIST SP 800-63B-4, non-blocklisted) | **Required on every production startup**; seeds initial `operator` account when `users` is empty |
 | `ENABLE_CWRU_RESEARCH_INFERENCE` | `false` | Keeps research-only CWRU inference gated by default |
 | `PORT` | Render-assigned or `8000` (e.g. `10000`) | Container binds `0.0.0.0:${PORT}` and probes `/api/v2/health/ready` on the same port |
-| `ALLOW_INITIAL_DB_BOOTSTRAP` | `false` (normal operation) | Set to `true` **only** for first-time empty-disk provisioning (Section 4) |
+| `ALLOW_INITIAL_DB_BOOTSTRAP` | `false` (normal operation) | Set to `true` **only** for first-time initialization of a genuinely fresh empty disk; reset to `false` immediately afterward (Section 4) |
+
+> [!IMPORTANT]
+> **Bootstrap Secret Persistence:** Both `BOOTSTRAP_ADMIN_PASSWORD` and `BOOTSTRAP_OPERATOR_PASSWORD` are validated unconditionally on **every** production startup (`validate_production_security_configuration()`), not only during initial database provisioning—removing or clearing them will abort restarts. Updating these environment variables after initial accounts have been provisioned **does not** automatically change existing account passwords in SQLite (`AuthService._seed_default_accounts()` only runs when `users` is empty).
 
 ---
 
@@ -56,20 +59,25 @@ Configure these in **Render Dashboard -> Environment**. All secrets must be ente
 
 ## 4. First-Time Production Database Provisioning (Same Service Instance)
 
+### Fresh-Database Deployment Decision
+- **New Production Database:** Render receives a **newly initialized SQLite database** at `/app/data/production_maintenance.db`.
+- **No Local DB Migration:** Any local development/test database (`data/production_maintenance.db`) and its existing users, revoked tokens, or audit/operational records are **not** migrated to Render.
+- **Fresh Credential Provisioning:** New `admin` and `operator` accounts are provisioned on first boot from `BOOTSTRAP_ADMIN_PASSWORD` and `BOOTSTRAP_OPERATOR_PASSWORD`.
+
 Normal production startup uses `auto_init=False, require_existing=True` and aborts if `/app/data/production_maintenance.db` does not exist. Because Render Pre-Deploy Commands and One-Off Jobs cannot reach `/app/data` (and interactive Render Shell is unavailable if a failing service cannot start), perform initial provisioning directly on the live service instance using `ALLOW_INITIAL_DB_BOOTSTRAP`:
 
 1. **Provision Persistent Disk:** Attach the 5 GB Render Persistent Disk mounted at `/app/data`.
-2. **Enable One-Time Bootstrap:** Configure all required production environment variables and secrets (Section 2), and set **`ALLOW_INITIAL_DB_BOOTSTRAP=true`** **only** for the first initialization of an empty disk.
+2. **Enable One-Time Bootstrap:** Configure all required production environment variables and secrets (Section 2), and set **`ALLOW_INITIAL_DB_BOOTSTRAP=true`** **only** for the first initialization of a genuinely fresh, empty persistent disk.
 3. **Start Service & Verify Readiness:** Start/deploy the service. The container entrypoint (`python -m src.storage.bootstrap`) will:
    - Probe write access on `/app/data` as UID `10001`.
    - **Refuse immediately to overwrite an existing database:** if `/app/data/production_maintenance.db` already exists, startup raises `FileExistsError` and exits non-zero rather than modifying or truncating existing data.
    - Validate production `JWT_SECRET_KEY` and bootstrap passwords.
-   - Invoke `init_production_database()` to create all 10 SQLite tables in WAL mode and verify `PRAGMA quick_check`.
-   - Seed the initial `admin` and `operator` accounts.
+   - Invoke `init_production_database()` to create the SQLite schema in WAL mode and verify `PRAGMA quick_check`.
+   - Seed the new `admin` and `operator` accounts.
    - Exec `uvicorn app:app --host 0.0.0.0 --port ${PORT} --workers 1`.
-   Verify startup logs show `mode=bootstrapped` (`tables=10`, `users=2`) and `GET /api/v2/health/ready` returns HTTP `200 OK` (`"status": "ready"`).
-4. **Disable Bootstrap Flag:** Immediately change **`ALLOW_INITIAL_DB_BOOTSTRAP=false`** (or unset it) in **Render Dashboard -> Environment**.
-5. **Restart & Verify Normal Production Startup:** Restart/redeploy the service and verify startup logs show `mode=verified_production` with `tables=10` and `GET /api/v2/health/ready` returns HTTP `200 OK`.
+   Verify startup logs show `mode=bootstrapped` (`users=2`) and `GET /api/v2/health/ready` returns HTTP `200 OK` (`"status": "ready"`).
+4. **Disable Bootstrap Flag Immediately:** As soon as the initial deploy succeeds and `/api/v2/health/ready` returns `200 OK`, change **`ALLOW_INITIAL_DB_BOOTSTRAP=false`** (or unset it) in **Render Dashboard -> Environment** while keeping `BOOTSTRAP_ADMIN_PASSWORD` and `BOOTSTRAP_OPERATOR_PASSWORD` configured.
+5. **Restart & Verify Normal Production Startup:** Restart/redeploy the service and verify startup logs show `mode=verified_production` and `GET /api/v2/health/ready` returns HTTP `200 OK`.
 
 > [!NOTE]
 > Running `python -m src.storage.bootstrap --check-only` performs strictly **read-only** validation of the existing database (`mode=check_only`). It never creates, initializes, migrates, seeds, or modifies a database—even if `ALLOW_INITIAL_DB_BOOTSTRAP=true`.
