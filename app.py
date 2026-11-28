@@ -68,20 +68,21 @@ from src.simulator.stream import (
 async def lifespan(app: FastAPI):
     # 1. Enforce strict production security configuration
     from src.security.auth import validate_production_security_configuration
-    validate_production_security_configuration()
+    from src.storage.db import get_database_url, get_db_engine, is_production_environment
 
-    # 2. Database validation (verify expected DB exists and tables exist in production)
-    from src.storage.db import get_db_engine
-    is_prod = (
-        os.environ.get("ENVIRONMENT", "").lower() in ("production", "prod")
-        or os.environ.get("IS_PRODUCTION", "").lower() in ("true", "1")
-    )
+    is_prod = is_production_environment()
+    # In serverless production, account bootstrap happens via CLI rather than web cold starts.
+    validate_production_security_configuration(require_bootstrap_passwords=False)
+
+    # 2. Database validation (fail closed in production; never auto-create PostgreSQL schema on cold start)
     if is_prod:
-        # In production, require existing database and verify health with deep integrity check
         engine = get_db_engine(require_existing=True, auto_init=False)
         engine.check_database_health(deep_check=True)
+    elif get_database_url() is not None:
+        engine = get_db_engine(require_existing=True, auto_init=False)
+        engine.check_database_health(deep_check=False)
     else:
-        # In local dev/test, auto-init if needed
+        # In local SQLite dev/test, auto-init if needed
         engine = get_db_engine(auto_init=True)
         engine.check_database_health(deep_check=False)
 
