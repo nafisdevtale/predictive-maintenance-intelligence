@@ -79,8 +79,11 @@ SAFETY_DISCLAIMER = (
 
 # Research-mode feature gating controls (CWRU bearing fault benchmark)
 # Default is False unless explicitly configured via environment variable
-ENABLE_CWRU_RESEARCH_INFERENCE = os.environ.get(
-    "ENABLE_CWRU_RESEARCH_INFERENCE", "false"
-).lower() in ("true", "1")
+def is_cwru_research_enabled() -> bool:
+    """Returns True only when CWRU research inference is explicitly enabled in environment configuration."""
+    return os.environ.get("ENABLE_CWRU_RESEARCH_INFERENCE", "false").strip().lower() in ("true", "1")
+
+
+ENABLE_CWRU_RESEARCH_INFERENCE = is_cwru_research_enabled()
 
 
