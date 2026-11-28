@@ -212,6 +212,22 @@ export interface OverviewResponse {
   synthetic_benchmark_notice: string;
 }
 
+export interface EvaluationThresholdMetrics {
+  threshold?: number;
+  average_precision_pr_auc?: number;
+  pr_auc?: number;
+  roc_auc?: number;
+  brier_score?: number;
+  precision?: number;
+  recall?: number;
+  f1_score?: number;
+  f1?: number;
+  f2_score?: number;
+  f2?: number;
+  balanced_accuracy?: number;
+  operational_tradeoff_note?: string;
+}
+
 export interface MetricsResponse {
   dataset_split: {
     n_train: number;
@@ -230,23 +246,31 @@ export interface MetricsResponse {
     features: string[];
   };
   out_of_fold_validation_results: {
-    logistic_regression: {
-      default_threshold_0_5: any;
-      f2_optimal_threshold: any;
+    logistic_regression?: {
+      default_threshold_0_5?: EvaluationThresholdMetrics;
+      f2_optimal_threshold?: {
+        optimal_threshold?: number;
+        optimal_threshold_metrics?: EvaluationThresholdMetrics;
+        default_0_5_metrics?: EvaluationThresholdMetrics;
+      };
     };
-    random_forest: {
-      default_threshold_0_5: any;
-      f2_optimal_threshold: any;
+    random_forest?: {
+      default_threshold_0_5?: EvaluationThresholdMetrics;
+      f2_optimal_threshold?: {
+        optimal_threshold?: number;
+        optimal_threshold_metrics?: EvaluationThresholdMetrics;
+        default_0_5_metrics?: EvaluationThresholdMetrics;
+      };
     };
   };
   held_out_test_results: {
-    logistic_regression: {
-      default_threshold_0_5: any;
-      training_selected_threshold: any;
+    logistic_regression?: {
+      default_threshold_0_5?: EvaluationThresholdMetrics;
+      training_selected_threshold?: EvaluationThresholdMetrics;
     };
-    random_forest: {
-      default_threshold_0_5: any;
-      training_selected_threshold: any;
+    random_forest?: {
+      default_threshold_0_5?: EvaluationThresholdMetrics;
+      training_selected_threshold?: EvaluationThresholdMetrics;
     };
   };
   feature_importance_rf: Record<string, number>;
